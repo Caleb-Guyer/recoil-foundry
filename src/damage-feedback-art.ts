@@ -31,9 +31,7 @@ export function damageFeedbackState(
       : 0;
   const impact =
     length > 0.001 && age < DAMAGE_IMPACT_TIME
-      ? reduced
-        ? 0.72 * unit((DAMAGE_IMPACT_TIME - age) / 0.09)
-        : 0.86 * unit(1 - age / DAMAGE_IMPACT_TIME)
+      ? (reduced ? 0.72 : 0.86) * unit((DAMAGE_IMPACT_TIME - age) / 0.16)
       : 0;
   if (recovery <= 0 && impact <= 0) return null;
   return {
@@ -109,9 +107,9 @@ export function drawDamageFeedback(
     c.globalAlpha = state.impact * quiet;
     const radius = 25 + 9 * px;
     c.beginPath();
-    c.moveTo(radius - 2 * px, -6 * px);
+    c.moveTo(radius - 5 * px, -7 * px);
     c.lineTo(radius, 0);
-    c.lineTo(radius - 2 * px, 6 * px);
+    c.lineTo(radius - 5 * px, 7 * px);
     c.strokeStyle = '#102025';
     c.lineWidth = 5 * px;
     c.stroke();

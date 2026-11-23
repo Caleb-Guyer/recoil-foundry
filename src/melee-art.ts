@@ -19,13 +19,14 @@ export function drawMeleeStrike(c: CanvasRenderingContext2D, g: Game, reduced: b
     return { x: end.x - p.x, y: end.y - p.y };
   };
   c.save();
-  c.strokeStyle = strike.weapon === 'hammer' ? '#e5bc88' : '#b8e7dd';
+  c.strokeStyle =
+    strike.parries > 0 ? '#ffe6a5' : strike.weapon === 'hammer' ? '#e5bc88' : '#b8e7dd';
   c.lineCap = 'round';
   c.lineJoin = 'round';
   c.globalAlpha = reduced
     ? 0.65
     : 0.3 + 0.5 * clamp((strike.until - g.time) / Math.max(0.001, strike.until - g.lastShot), 0, 1);
-  c.lineWidth = strike.weapon === 'hammer' ? 3 : 2;
+  c.lineWidth = strike.weapon === 'hammer' || strike.parries > 0 ? 3 : 2;
   c.beginPath();
   if (strike.weapon === 'spear') {
     const end = tip(heading);

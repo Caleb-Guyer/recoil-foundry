@@ -3940,6 +3940,18 @@ export class Game {
           // A cinematic form break cancels this round before split, Fuse or
           // other post-hit effects can repopulate the freshly cleared arena.
           if (this.finale.cinema?.waiting && !this.finale.cinema.combat) return;
+          if (s.friendly && !s.allied && e.hp < previousHp) {
+            this.combatFeel.confirmHit(
+              e.id,
+              {
+                x: s.pos.x - nearest.normal.x * s.radius,
+                y: s.pos.y - nearest.normal.y * s.radius,
+              },
+              nearest.normal,
+              this.time,
+              blocked,
+            );
+          }
           this.support.gunHit(e, previousHp, s);
           this.toolroom.gunHit(e, previousHp, s, blocked);
           this.spoof.hit(e, previousHp, primaryGunShot(s));

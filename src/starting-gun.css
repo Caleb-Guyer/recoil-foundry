@@ -152,8 +152,15 @@
 .tool-trial-drill p {
   flex: 1 1 240px;
   margin: 0;
+  border-inline-start: 3px solid #988466;
+  padding: 6px 10px;
   color: #d7e6dc;
   font-size: 14px;
+}
+.tool-trial-drill p[data-complete='true'] {
+  border-color: #8cdbba;
+  background: #1b302c;
+  color: #c5f4d9;
 }
 .tool-trial-drill label {
   display: flex;
@@ -200,6 +207,33 @@
 @media (pointer: coarse) {
   .tool-trial-touch {
     display: flex;
+  }
+}
+@media (min-width: 621px) and (max-height: 650px) {
+  dialog.melee-range-dialog {
+    padding: 16px 22px;
+  }
+  .melee-range-dialog .eyebrow {
+    margin-bottom: 4px;
+  }
+  .melee-range-dialog h2 {
+    font-size: 30px;
+  }
+  .melee-range-dialog .tool-trial-summary p {
+    margin: 5px 0;
+    font-size: 14px;
+  }
+  .melee-range-dialog .tool-trial-mechanism {
+    width: 150px;
+    height: 50px;
+    flex-basis: 150px;
+  }
+  .melee-range-dialog .tool-trial-canvas {
+    height: clamp(140px, 37dvh, 225px);
+  }
+  .melee-range-dialog .tool-trial-controls,
+  .melee-range-dialog .actions {
+    margin: 8px 0 0;
   }
 }
 @media (max-width: 620px) {

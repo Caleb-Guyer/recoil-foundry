@@ -11,6 +11,7 @@ import { ToolTrial, type ToolTrialScene } from './tool-trial.ts';
 export interface ToolTrialViewOptions {
   bindings: Bindings;
   back: () => void;
+  backLabel?: string;
   sound: Game['onSound'];
   unlockAudio?: () => void;
   stopAudio?: () => void;
@@ -104,7 +105,9 @@ export class ToolTrialView {
     root.innerHTML =
       '<div class="tool-trial-header"><div><p class="eyebrow">TRY TOOL</p><h2 id="dialog-title">' +
       info.name +
-      '.</h2></div><button class="quiet" data-tool-trial-back>Back to tools</button></div>' +
+      '.</h2></div><button class="quiet" data-tool-trial-back>' +
+      escapeLogbook(options.backLabel ?? 'Back to tools') +
+      '</button></div>' +
       '<div class="tool-trial-summary"><p data-tool-summary>' +
       (scene === 'converted' && !isMeleeWeapon(gun) ? convertedHelp : info.description) +
       '</p><canvas class="tool-trial-mechanism" width="420" height="140" aria-label="Live close-up of the actual weapon mechanism"></canvas></div>' +
@@ -306,8 +309,10 @@ export class ToolTrialView {
     if (focusRange) this.canvas.focus({ preventScroll: true });
   }
   private updateDrill() {
-    if (this.drillStatus && this.drillStatus.textContent !== this.trial.drillMessage)
+    if (this.drillStatus && this.drillStatus.textContent !== this.trial.drillMessage) {
       this.drillStatus.textContent = this.trial.drillMessage;
+      this.drillStatus.dataset.complete = String(this.trial.drillComplete);
+    }
   }
   private updateStatus(message?: string) {
     this.root.querySelector<HTMLButtonElement>('[data-tool-trial-toggle]')!.textContent = this
@@ -380,9 +385,16 @@ export class ToolTrialView {
     if (this.renderer.width !== rect.width || this.renderer.height !== rect.height)
       this.renderer.resize();
     this.renderer.reduced = reduced;
+    const roomWidth = 920;
+    const viewWidth = isMeleeWeapon(this.gun) ? 680 : roomWidth;
+    const scale = this.renderer.width / viewWidth;
+    const cameraX = Math.max(
+      0,
+      Math.min(roomWidth - viewWidth, this.game.player.position.x - viewWidth / 2),
+    );
     this.renderer.draw(now, {
-      camera: { x: 0, y: 770 - this.renderer.height / (this.renderer.width / 920) },
-      scale: this.renderer.width / 920,
+      camera: { x: cameraX, y: 770 - this.renderer.height / scale },
+      scale,
       player: true,
       navigation: false,
     });

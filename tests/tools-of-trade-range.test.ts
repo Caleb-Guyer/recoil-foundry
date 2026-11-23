@@ -132,7 +132,7 @@ test('each private melee drill judges its real combat result with stock and fitt
         goal,
         'waiting or taking a harmless round cannot complete a drill',
       );
-      for (let i = 0; i < 500 && trial.drillMessage === goal; i++) {
+      for (let i = 0; i < 500 && !trial.drillComplete; i++) {
         const closeRound = g.shots.some(
           (s) =>
             !s.friendly &&
@@ -146,6 +146,11 @@ test('each private melee drill judges its real combat result with stock and fitt
       if (gun === 'hammer')
         assert(g.enemies.some((e) => !e.body.isStatic && e.body.velocity.x > 4));
       if (gun === 'spear') assert.equal(g.melee.activeStrike?.enemiesHit, 2);
+      if (gun === 'hammer' || gun === 'spear')
+        assert.equal(
+          g.combatFeel.impacts.filter((i) => i.kind === 'hit').length,
+          gun === 'spear' ? 2 : 1,
+        );
       assert.equal(grants, 0);
       assert.equal(g.hp, 100);
       trial.dispose();
@@ -155,13 +160,26 @@ test('each private melee drill judges its real combat result with stock and fitt
 
 test('a quick spear tap can land a hit without completing the full-charge piercing drill', () => {
   const trial = new ToolTrial('spear');
-  const goal = trial.drillMessage;
   frames(trial, 24);
   frames(trial, 2, { fire: true });
   frames(trial, 16);
   assert(trial.game.enemies.some((e) => e.hp < e.maxHp));
-  assert.equal(trial.drillMessage, goal);
+  assert.equal(trial.drillComplete, false);
+  assert.match(trial.drillMessage, /Short thrust hit one dummy/);
   trial.dispose();
+});
+
+test('an empty swing explains the next attempt and produces no target-contact mark', () => {
+  for (const gun of ['katana', 'hammer'] as const) {
+    const trial = new ToolTrial(gun);
+    frames(trial, 24);
+    frames(trial, 1, { fire: true, firePressed: true, aim: { x: 0, y: 723 } });
+    frames(trial, 18);
+    assert.equal(trial.drillComplete, false);
+    assert.match(trial.drillMessage, gun === 'katana' ? /No round returned/ : /swing missed/);
+    assert(!trial.game.combatFeel.impacts.some((i) => i.kind === 'hit' || i.kind === 'shield-hit'));
+    trial.dispose();
+  }
 });
 
 test('a carbine round penetrates two aligned native targets while an unmodified pistol stops at one', () => {

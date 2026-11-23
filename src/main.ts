@@ -388,11 +388,14 @@ import { BLUEPRINTS_KEY, loadBlueprints } from './blueprints.ts';
 import {
   STARTING_GUNS,
   ALL_TOOLS,
+  MELEE_IDS,
   dailyStartingGun,
+  isMeleeWeapon,
   isStartingGun,
   type StartingGun,
 } from './starting-guns.ts';
 import { startingGunMenu } from './starting-gun-menu.ts';
+import { GAME_VERSION } from './version.ts';
 import { blueprintMenu, type BlueprintStore, type MenuBack } from './blueprint-menu.ts';
 import {
   RUN_HISTORY_KEY,
@@ -741,16 +744,27 @@ function backFromCredits() {
   showDialog(creditsParent);
   $('open-credits').focus();
 }
+let armoryParent: 'title' | 'play-mode' = 'title';
+function openMeleeArmory(parent: typeof armoryParent) {
+  armoryParent = parent;
+  showDialog('update');
+  $('drill-katana').focus({ preventScroll: true });
+}
 function backFromUpdate() {
-  closeDialog();
-  $('whats-new').focus();
+  if (armoryParent === 'play-mode') {
+    showDialog('play-mode');
+    $('dialog-content').querySelector<HTMLButtonElement>('[data-play-melee]')?.focus();
+  } else {
+    closeDialog();
+    $('whats-new').focus();
+  }
 }
 document.getElementById('app')!.innerHTML = `
 <main id="arena">
  <canvas id="game" tabindex="0" aria-label="Recoil Foundry. A and D to move. Space to jump. Mouse to aim and fire. Shoot down in the air to climb."></canvas>
  <div class="hud"><div class="health-meter"><span id="health-trail" aria-hidden="true"></span><progress id="health" max="100" value="100" aria-label="Health"></progress></div><div id="factory-condition" class="factory-condition" hidden><strong id="factory-name"></strong><span id="factory-hint"></span></div><div class="run-info"><span id="stage">01 / ${String(STAGES).padStart(2, '0')}</span><button id="pause" class="icon" aria-label="Pause" title="Pause · Esc"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg></button></div></div>
  <section id="title-screen">
-  <div class="title-content"><button id="whats-new" class="update-link" aria-haspopup="dialog"><span>Melee Armory</span><span>What’s new ↗</span></button><h1><span>RECOIL</span><small>FOUNDRY</small></h1>
+  <div class="title-content"><button id="whats-new" class="update-link" aria-haspopup="dialog"><span>Melee Armory</span><span>Try melee weapons →</span></button><h1><span>RECOIL</span><small>FOUNDRY</small></h1>
    <button id="play" class="primary">Play <span aria-hidden="true">↗</span></button>
    <button id="security" class="quiet security-selector" aria-haspopup="dialog" hidden>Security · Standard</button>
    <div class="title-actions"><button id="daily" class="quiet">Daily run</button><button id="continue" class="quiet" ${checkpoint ? '' : 'hidden'}>Continue</button><button id="practice" class="quiet" hidden>Practice</button><button id="workshop" class="quiet">Workshop <span id="workshop-badge" class="new-badge" aria-hidden="true" hidden>New</span></button><button id="learn" class="quiet" hidden>Learn to play</button></div>
@@ -796,7 +810,8 @@ let motionReturnScroll = { modal: 0, panel: 0 };
 let motionFixtureActive = false;
 let selectedToolTrial: StartingGun = 'pistol';
 let toolTrialScene: 'range' | 'converted' = 'range';
-let toolTrialParent: 'starting-gun' | 'goal-campaign' = 'starting-gun';
+type ToolTrialParent = 'starting-gun' | 'goal-campaign' | 'update';
+let toolTrialParent: ToolTrialParent = 'starting-gun';
 let toolPickerPreview = false;
 let toolPickerSelection: StartingGun | null = null;
 let roomRematchView: RoomRematchView | null = null;
@@ -3134,19 +3149,26 @@ function unlockStartingGun(gun: 'shotgun' | 'nailgun') {
 }
 function openToolTrial(
   gun: StartingGun,
-  parent: 'starting-gun' | 'goal-campaign' = 'starting-gun',
+  parent: ToolTrialParent = 'starting-gun',
   scene: 'range' | 'converted' = 'range',
 ) {
   if (!isStartingGun(gun)) return;
   sound.unlock();
-  toolPickerSelection = selectedToolTrial = gun;
+  selectedToolTrial = gun;
+  if (parent !== 'update') toolPickerSelection = gun;
   toolTrialParent = parent;
   toolTrialScene = scene;
   showDialog('tool-trial');
 }
 function backFromToolTrial() {
   showDialog(toolTrialParent);
-  document.getElementById('try-tool')?.focus({ preventScroll: true });
+  const trigger =
+    toolTrialParent === 'update'
+      ? document.getElementById('drill-' + selectedToolTrial)
+      : ($('dialog-content').querySelector<HTMLButtonElement>(
+          `[data-try-locked-gun="${selectedToolTrial}"]`,
+        ) ?? document.getElementById('try-tool'));
+  trigger?.focus();
 }
 function startLinkedToolsTest() {
   if (!linkedToolsTest || linkedRunTest?.seed !== linkedToolsTest.checkpoint.seed) return;
@@ -4177,6 +4199,10 @@ function showDialog(kind: string) {
   modal.classList.toggle('logbook-dialog', kind === 'logbook');
   modal.classList.toggle('goal-dialog', kind === 'next-goal');
   modal.classList.toggle('drill-dialog', kind === 'support-drill' || kind === 'tool-trial');
+  modal.classList.toggle(
+    'melee-range-dialog',
+    kind === 'tool-trial' && isMeleeWeapon(selectedToolTrial),
+  );
   modal.classList.toggle('motion-practice-dialog', kind === 'motion-practice');
   modal.classList.toggle(
     'quick-shift-dialog',
@@ -4353,6 +4379,7 @@ function showDialog(kind: string) {
     buildMenu = quickShiftPlayMenu(content, {
       campaign: startFreshCampaign,
       quickShift: () => openQuickShiftSetup(false),
+      meleeDrills: () => openMeleeArmory('play-mode'),
       back: closeDialog,
     });
   } else if (kind === 'quick-invalid') {
@@ -4676,6 +4703,7 @@ function showDialog(kind: string) {
       {
         bindings,
         back: backFromToolTrial,
+        backLabel: toolTrialParent === 'update' ? 'Choose another weapon' : 'Back to tools',
         sound: (kind, origin) => sound.play(kind, origin),
         unlockAudio: () => sound.unlock(),
         stopAudio: () => sound.resetMusic(),
@@ -4783,21 +4811,28 @@ function showDialog(kind: string) {
         showDialog('logbook');
       };
   } else if (kind === 'update') {
+    const exercises = {
+      katana: 'Return a training round to its sender.',
+      hammer: 'Send a loose dummy sliding across the floor.',
+      spear: 'Pierce two targets with one charged thrust.',
+    };
     content.innerHTML =
-      '<p class="eyebrow">5.50.0 · MELEE ARMORY</p><h2 id="dialog-title">Melee comes to the Foundry.</h2>' +
-      '<p>The Campaign armory has three close-range tools. Each has three exclusive fittings and a private drill you can try before earning it.</p>' +
-      '<dl class="update-notes"><div><dt>Arc Katana</dt><dd>Slash to parry incoming light rounds. ' +
-      WEAPON_REQUIREMENTS.katana +
-      '</dd></div>' +
-      '<div><dt>Foundry Hammer</dt><dd>Sweep nearby patrols off their feet. ' +
-      WEAPON_REQUIREMENTS.hammer +
-      '</dd></div>' +
-      '<div><dt>Drive Spear</dt><dd>Hold to charge, then release to lunge through a line of enemies. ' +
-      WEAPON_REQUIREMENTS.spear +
-      '</dd></div></dl>' +
-      '<p><a href="?test=tools-of-trade&amp;gun=katana&amp;scene=range&amp;v=1">Try the Katana ↗</a> · <a href="?test=tools-of-trade&amp;gun=hammer&amp;scene=range&amp;v=1">Try the Hammer ↗</a> · <a href="?test=tools-of-trade&amp;gun=spear&amp;scene=range&amp;v=1">Try the Spear ↗</a></p>' +
-      '<p class="practice-record-note">Seeker Rack can now target exposed Cooling Core relays after the last patrol falls. Earned Bellows Cannons, Debt Collectors and Switchjacks are available in the Workshop.</p>' +
-      '<div class="actions"><button id="back" class="primary">Back</button></div>';
+      `<p class="eyebrow">${GAME_VERSION} · MELEE ARMORY</p><h2 id="dialog-title">Choose a melee drill.</h2>` +
+      '<p class="armory-intro">Try any weapon before earning its Campaign license. Change its fittings in the range.</p>' +
+      '<div class="melee-drill-choices" role="group" aria-label="Practice weapons">' +
+      MELEE_IDS.map(
+        (gun) =>
+          `<button type="button" id="drill-${gun}" class="melee-drill-choice"><canvas width="640" height="320" aria-hidden="true" data-reward-image="gun:${gun}"></canvas><span><strong>${STARTING_GUNS[gun].name}</strong><span>${exercises[gun]}</span></span><span aria-hidden="true">→</span></button>`,
+      ).join('') +
+      '</div><details class="armory-notes"><summary>Campaign licenses &amp; release notes</summary><dl class="update-notes">' +
+      MELEE_IDS.map(
+        (gun) =>
+          `<div><dt>${STARTING_GUNS[gun].name}</dt><dd>${WEAPON_REQUIREMENTS[gun]}</dd></div>`,
+      ).join('') +
+      '</dl><p class="practice-record-note">Seeker Rack can target exposed Cooling Core relays after the last patrol falls. Earned Bellows Cannons, Debt Collectors and Switchjacks are available in the Workshop.</p></details>' +
+      '<div class="actions"><button id="back" class="quiet">Back</button></div>';
+    for (const gun of MELEE_IDS) $('drill-' + gun).onclick = () => openToolTrial(gun, 'update');
+    drawRewardImages(content, game);
     $('back').onclick = backFromUpdate;
   } else if (kind === 'credits') {
     content.innerHTML = creditsMarkup();
@@ -6758,7 +6793,7 @@ $('continue').onclick = () => {
   if (checkpoint) start(checkpoint);
 };
 $('settings').onclick = () => showDialog('settings');
-$('whats-new').onclick = () => showDialog('update');
+$('whats-new').onclick = () => openMeleeArmory('title');
 $('next-goal').onclick = () => {
   goalParent = 'title';
   showDialog('next-goal');

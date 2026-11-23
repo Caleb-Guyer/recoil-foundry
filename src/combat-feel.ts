@@ -90,7 +90,7 @@ interface CombatImpact {
   normal: Vec;
   at: number;
   seed: number;
-  kind: RoundFeel | 'coil';
+  kind: RoundFeel | 'coil' | 'hit' | 'shield-hit';
   body?: Matter.Body;
   local?: Vec;
   localNormal?: Vec;
@@ -146,6 +146,22 @@ export class CombatFeel {
   land(time: number, speed: number) {
     this.landedAt = time;
     this.landingStrength = clamp(speed / 12, 0, 1);
+  }
+  confirmHit(enemyId: number, pos: Vec, normal: Vec, time: number, shielded: boolean) {
+    const kind = shielded ? 'shield-hit' : 'hit';
+    // A burst can hit the same enemy several times in one frame. Keep its last contact.
+    const hit = this.impacts.find(
+      (i) => (i.kind === 'hit' || i.kind === 'shield-hit') && i.seed === enemyId,
+    );
+    if (hit) {
+      hit.pos = { ...pos };
+      hit.normal = { ...normal };
+      hit.at = time;
+      hit.kind = kind;
+    } else {
+      this.impacts.push({ pos: { ...pos }, normal: { ...normal }, at: time, seed: enemyId, kind });
+      if (this.impacts.length > MAX_COMBAT_IMPACTS) this.impacts.shift();
+    }
   }
   impact(s: Shot, normal: Vec, time: number, body?: Matter.Body) {
     const coil =
@@ -298,13 +314,37 @@ export function drawCombatImpacts(
       { pos, normal } = combatImpactFrame(impact);
     if (age >= 1) continue;
     c.save();
+    c.translate(pos.x, pos.y);
+    c.rotate(Math.atan2(normal.y, normal.x));
+    if (impact.kind === 'hit' || impact.kind === 'shield-hit') {
+      // A held, two-tone contact mark stays legible without flashing or shaking the camera.
+      c.globalAlpha = opacity * Math.min(1, (1 - age) * 2) * effectOpacity(pos, 12, threats);
+      c.beginPath();
+      if (impact.kind === 'shield-hit') {
+        c.moveTo(2, -6);
+        c.lineTo(2, 6);
+        c.moveTo(6, -3);
+        c.lineTo(6, 3);
+      } else {
+        for (const side of [-1, 1]) {
+          c.moveTo(3, side * 2);
+          c.lineTo(8, side * 7);
+        }
+      }
+      c.strokeStyle = '#102025';
+      c.lineWidth = 4.5;
+      c.stroke();
+      c.strokeStyle = impact.kind === 'shield-hit' ? '#f1c684' : '#bcf3dc';
+      c.lineWidth = 2;
+      c.stroke();
+      c.restore();
+      continue;
+    }
     c.globalAlpha =
       opacity *
       (1 - age) *
       (reduced ? (coil ? 0.4 : 0.3) : 0.8) *
       effectOpacity(pos, coil ? 10 : 15, threats);
-    c.translate(pos.x, pos.y);
-    c.rotate(Math.atan2(normal.y, normal.x));
     if (coil) {
       c.strokeStyle = '#9ee4ef';
       c.lineWidth = 1.3;

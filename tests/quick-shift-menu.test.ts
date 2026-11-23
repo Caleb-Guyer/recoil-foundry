@@ -135,6 +135,9 @@ test('Play opens either mode through distinct actions without starting on render
     quickShift() {
       called.push('quick');
     },
+    meleeDrills() {
+      called.push('melee');
+    },
     back() {
       called.push('back');
     },
@@ -142,8 +145,9 @@ test('Play opens either mode through distinct actions without starting on render
   assert.deepEqual(called, []);
   root.querySelector('[data-play-campaign]')!.onclick!();
   root.querySelector('[data-play-quick]')!.onclick!();
+  root.querySelector('[data-play-melee]')!.onclick!();
   assert.equal(menu.back(), true);
-  assert.deepEqual(called, ['campaign', 'quick', 'back']);
+  assert.deepEqual(called, ['campaign', 'quick', 'melee', 'back']);
   assert.match(root.innerHTML, /Twenty rooms/);
   assert.match(root.innerHTML, /five rooms/);
 });

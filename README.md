@@ -21,7 +21,7 @@ A physics roguelike set inside a hostile factory. Build one gun between fights, 
 - **One next goal** on the title screen, in Pause and on results: follow automatic suggestions or track a revealed Logbook reward after your first victory.
 - An original procedural soundtrack and separate music/effects controls.
 
-**Current update · 5.50.0 — Melee Armory.** Parry with the Arc Katana, shove patrols with the Foundry Hammer, or pierce two enemies with a charged Drive Spear. Each tool has three exclusive fittings and a private drill. Seeker Rack can now break exposed Cooling Core relays even after the last enemy falls. [Unlocks, fittings and playable drills](docs/releases/5.50.0.md).
+**Melee Armory · 5.50.1.** Choose **Try melee weapons** on the title screen or **Melee weapon drills** under Play. Practice the Arc Katana, Foundry Hammer and Drive Spear before earning their Campaign licenses. Each range shows how your last attempt went and lets you change fittings. [Drill and combat refinements](docs/releases/5.50.1.md) · [Unlocks and fittings](docs/releases/5.50.0.md).
 
 **Earn Your Arsenal — 5.49.0.** Bellows Cannon, Debt Collector and Switchjack now have distinct challenges: close-range defeats, one uninterrupted firing streak and a long recoil flight. The picker and Logbook show your best attempt, and previously earned weapons stay unlocked. All nine tools retain free private trials. [Challenge rules and save compatibility](docs/releases/5.49.0.md).
 

@@ -212,8 +212,16 @@ export class MeleeCombat {
       swing.struck.add(e.body);
       const previousHp = e.hp;
       const damage = swing.damage * (g.gun.execute && e.hp < e.maxHp * 0.3 ? 1.6 : 1);
-      g.hitEnemy(e, damage * (tandem && swing.enemiesHit > 0 ? 1.4 : 1), origin);
+      const shielded = g.hitEnemy(e, damage * (tandem && swing.enemiesHit > 0 ? 1.4 : 1), origin);
       if (e.hp < previousHp) {
+        if (!g.finale.safe && g.mode === 'playing')
+          g.combatFeel.confirmHit(
+            e.id,
+            closestBlastPoint(origin, e.body),
+            direction(e.body.position, origin),
+            g.time,
+            shielded,
+          );
         if (
           swing.enemiesHit === 0 &&
           swing.weapon === 'hammer' &&

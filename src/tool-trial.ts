@@ -33,8 +33,13 @@ export class ToolTrial {
   private stopped = false;
   private mounts: { x: number; enemy?: Enemy; returnAt: number }[] = [];
   private complete = false;
+  private attemptHint = '';
+  get drillComplete() {
+    return this.complete;
+  }
   get drillMessage() {
     if (!isMeleeWeapon(this.gun)) return '';
+    if (!this.complete && this.attemptHint) return this.attemptHint;
     if (this.gun === 'katana' && this.game.mods.includes('second-beat'))
       return this.complete
         ? 'Double parry complete. One slash returned both rounds.'
@@ -146,9 +151,32 @@ export class ToolTrial {
   tick(dt: number, input: Input) {
     if (this.stopped || !Number.isFinite(dt) || dt <= 0 || this.game.mode !== 'playing') return;
     this.refreshTargets();
+    const previous = this.game.melee.activeStrike;
     this.game.tick(Math.min(dt, 1 / 30), input);
+    if (this.complete || this.game.mode !== 'playing') return;
     const strike = this.game.melee.activeStrike;
-    if (this.complete || !strike) return;
+    if (previous && previous !== strike && this.game.time > previous.until) {
+      if (previous.weapon === 'katana') {
+        this.attemptHint =
+          previous.parries === 1
+            ? 'One round returned. Wait for both rounds to enter the same slash.'
+            : 'No round returned. Face the incoming round and slash when it reaches the blade.';
+      } else if (previous.weapon === 'hammer') {
+        this.attemptHint =
+          previous.enemiesHit > 0
+            ? 'You hit the dummy. Swing from its side to send it sliding.'
+            : 'The swing missed. Step closer to a loose dummy and aim at its side.';
+      } else {
+        const result = ['missed both dummies', 'hit one dummy', 'hit both dummies'][
+          Math.min(2, previous.enemiesHit)
+        ];
+        this.attemptHint =
+          previous.charge < 1
+            ? `Short thrust ${result}. Hold until the charge bar fills, then release.`
+            : `Charged thrust ${result}. Line up both dummies before releasing.`;
+      }
+    }
+    if (!strike) return;
     if (strike.weapon === 'katana')
       this.complete = strike.parries >= (this.game.mods.includes('second-beat') ? 2 : 1);
     if (strike.weapon === 'hammer')

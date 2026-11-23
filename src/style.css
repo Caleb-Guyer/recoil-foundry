@@ -318,6 +318,73 @@ dialog.update-dialog {
 .update-dialog h2 {
   margin-bottom: 12px;
 }
+.armory-intro {
+  color: #c3cdc6;
+  line-height: 1.5;
+}
+.melee-drill-choices {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+}
+.melee-drill-choice {
+  display: grid;
+  grid-template-columns: clamp(60px, 13vw, 104px) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px 7px 7px;
+  border: 1px solid #405553;
+  border-radius: 5px;
+  background: #192326;
+  color: var(--ink);
+  text-align: left;
+}
+.melee-drill-choice:hover,
+.melee-drill-choice:focus-visible {
+  border-color: #e1b986;
+  background: #233031;
+}
+.melee-drill-choice canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+}
+.melee-drill-choice strong,
+.melee-drill-choice span > span {
+  display: block;
+}
+.melee-drill-choice span > span {
+  margin-top: 4px;
+  color: #bfccc5;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.melee-drill-choice > span:last-child {
+  color: #e1b986;
+}
+.armory-notes summary {
+  cursor: pointer;
+  color: #c3cdc6;
+}
+.armory-notes .update-notes {
+  margin: 16px 0;
+  gap: 10px;
+}
+@media (max-height: 650px) {
+  dialog.update-dialog {
+    padding: 18px clamp(16px, 4vw, 36px);
+  }
+  .update-dialog .armory-intro {
+    margin: 8px 0;
+  }
+  .update-dialog .melee-drill-choices {
+    margin: 12px 0;
+    gap: 6px;
+  }
+  .update-dialog .actions {
+    margin-top: 8px;
+  }
+}
 .update-tagline {
   color: #e1b986;
   margin: 0 0 28px;

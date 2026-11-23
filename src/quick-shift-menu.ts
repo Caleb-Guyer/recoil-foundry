@@ -8,6 +8,7 @@ import { quickShiftInput, quickShiftBest, type QuickShiftRecord } from './quick-
 export interface QuickShiftPlayOptions {
   campaign(): void;
   quickShift(): void;
+  meleeDrills?(): void;
   back(): void;
 }
 export function quickShiftPlayMenu(root: HTMLElement, options: QuickShiftPlayOptions): MenuBack {
@@ -17,9 +18,15 @@ export function quickShiftPlayMenu(root: HTMLElement, options: QuickShiftPlayOpt
     '<button class="quick-shift-mode" data-play-campaign><strong>Campaign</strong><span>Twenty rooms through the factory. Discover routes, earn unlocks and reach New Game+.</span></button>' +
     '<button class="quick-shift-mode" data-play-quick><strong>Quick Shift</strong><span>Build a gun through five rooms, a route choice, an optional job and a final fight.</span></button></div>' +
     '<p class="quick-shift-note">Each mode keeps its own Continue slot.</p>' +
-    '<div class="actions"><button class="quiet" data-play-back>Back</button></div>';
+    '<div class="actions">' +
+    (options.meleeDrills
+      ? '<button class="quiet" data-play-melee>Melee weapon drills</button>'
+      : '') +
+    '<button class="quiet" data-play-back>Back</button></div>';
   root.querySelector<HTMLButtonElement>('[data-play-campaign]')!.onclick = options.campaign;
   root.querySelector<HTMLButtonElement>('[data-play-quick]')!.onclick = options.quickShift;
+  if (options.meleeDrills)
+    root.querySelector<HTMLButtonElement>('[data-play-melee]')!.onclick = options.meleeDrills;
   root.querySelector<HTMLButtonElement>('[data-play-back]')!.onclick = options.back;
   return {
     back() {

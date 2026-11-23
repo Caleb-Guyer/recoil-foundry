@@ -41,6 +41,42 @@ function tool(gun: 'pistol' | 'shotgun' | 'nailgun', mods: string[] = []) {
   return g;
 }
 
+test('confirmed contacts merge per enemy, distinguish a shield and expire on simulation time', () => {
+  const feel = new CombatFeel();
+  const pos = { x: 140, y: 50 };
+  const normal = { x: -1, y: 0 };
+  feel.confirmHit(1, pos, normal, 1, false);
+  pos.x = 198;
+  assert.equal(feel.impacts[0].pos.x, 140);
+  feel.confirmHit(1, pos, normal, 1.05, true);
+  feel.confirmHit(2, pos, normal, 1.05, false);
+  assert.deepEqual(
+    feel.impacts.map((hit) => hit.kind),
+    ['shield-hit', 'hit'],
+  );
+  assert.equal(feel.impacts[0].pos.x, 198);
+  feel.update(1.26, [], () => {});
+  assert.equal(feel.impacts.length, 0);
+});
+
+test('a pistol hit marks the contacted face and distinguishes frontal shield damage', () => {
+  for (const shielded of [false, true]) {
+    const g = tool('pistol');
+    const enemy = target(g, 500, 300, 'shooter', shielded);
+    enemy.facing = -1;
+    round(g);
+    advance(g, 6);
+    assert(enemy.hp < enemy.maxHp);
+    const contacts = g.combatFeel.impacts.filter(
+      (i) => i.kind === 'hit' || i.kind === 'shield-hit',
+    );
+    assert.equal(contacts.length, 1);
+    assert.equal(contacts[0].kind, shielded ? 'shield-hit' : 'hit');
+    assert(Math.abs(contacts[0].pos.x - enemy.body.bounds.min.x) < 0.01);
+    assert.equal(contacts[0].pos.y, 300);
+  }
+});
+
 test('native tools have distinct discharge cues and immutable projectile identities', () => {
   for (const [gun, cue, feel, count] of [
     ['pistol', 'shot', undefined, 1],
