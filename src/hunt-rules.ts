@@ -106,11 +106,10 @@ export function validHunt(d: Checkpoint): boolean {
       (s, i) =>
         s.stage === HUNT_STAGES[i] &&
         validHuntState(d, s, true) &&
-        (s.stage > d.stage
-          ? s.phase === 'available'
-          : s.stage < d.stage || d.overtime || d.escape
-            ? ['finished', 'skipped'].includes(s.phase)
-            : true),
+        // Overtime restarts the room counter, but its hunt history belongs to the first lap.
+        (d.overtime || d.escape || s.stage < d.stage
+          ? s.phase === 'finished' || s.phase === 'skipped'
+          : s.stage === d.stage || s.phase === 'available'),
     );
   }
   if (d.hunts !== undefined) return false;

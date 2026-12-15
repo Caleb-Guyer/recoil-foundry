@@ -1,6 +1,6 @@
 # Browser support
 
-**6.0.0-rc.4 is a local release candidate.** The last verified public package was 5.50.0. Check Settings → About & credits for the running version. The [release checklist](browser-release-checklist.md) distinguishes local acceptance from public verification.
+**6.0.0-rc.5 is a local release candidate.** The last verified public package was 5.50.0. Check Settings → About & credits for the running version. The [release checklist](browser-release-checklist.md) distinguishes local acceptance from public verification.
 
 | Surface | Target for 6.0 |
 | --- | --- |
@@ -14,6 +14,8 @@
 Play → Campaign starts with the Service pistol. Move with A and D, jump with Space, aim with the mouse and fire downward while airborne. Use H for current controls and Esc to pause. Try Learn to play or the title's melee drills without committing a run. Reduce effects and adjust sound, bindings and controller settings in Settings.
 
 ## Protect your progress
+
+If a New Game+ run disappeared on an earlier build, keep that tab and any old backup. Try the same site, browser and profile on the corrected release before starting another Campaign. The current reader accepts completed and skipped first-shift hunts during Overtime. A checkpoint that has already been overwritten cannot be recreated from its seed.
 
 - Campaign, Daily and Quick Shift have separate attempts. Continue restarts the current room. A saved Daily keeps its original UTC date. A new attempt in the same slot asks before replacing it.
 - Progress is local to the browser, profile and site. itch.io and Pages keep separate copies. Private sessions, blocked storage or clearing site data can prevent recovery.

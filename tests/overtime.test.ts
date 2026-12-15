@@ -4,6 +4,7 @@ import Matter from 'matter-js';
 import { Game, EXTRACTION_DURATION } from '../src/game.ts';
 import type { Input } from '../src/game.ts';
 import { Renderer } from '../src/render.ts';
+import { planHunts, validHunt } from '../src/hunt-rules.ts';
 import { getOvertimeLevel, overtimeHealth, overtimeSeed } from '../src/overtime.ts';
 import { getLevel } from '../src/levels.ts';
 import { ENEMY_STATS, bossPhase, isBoss } from '../src/enemies.ts';
@@ -98,6 +99,48 @@ function rideOvertime(g: Game) {
   for (let i = 0; i < 170 && !g.overtime; i++) tick(g);
   assert(g.overtime);
 }
+
+test('New Game+ restores resolved hunts even before the original hunt rooms', () => {
+  for (const completed of [0, 1, 2]) {
+    const g = clearedFinal();
+    g.testRun = null;
+    g.encounters = 1;
+    g.hunts.start(undefined, 2);
+    const plans = planHunts(g.seed);
+    for (const [i, hunt] of plans.entries()) {
+      hunt.phase = i < completed ? 'finished' : 'skipped';
+      if (hunt.phase === 'finished') hunt.reward = 'repair';
+    }
+    g.hunts.plans = structuredClone(plans);
+    const saves: Checkpoint[] = [];
+    g.onCheckpoint = (s) => {
+      if (s) saves.push(structuredClone(s));
+    };
+    boardOvertime(g);
+    rideOvertime(g);
+    const saved = saves.at(-1)!;
+    assert.equal(saved.stage, 0);
+    assert(saved.overtime);
+    const restored = loadCheckpoint(JSON.parse(JSON.stringify(saved)));
+    assert(restored);
+    assert.deepEqual(restored.hunts, plans);
+    const resumed = new Game();
+    resumed.start(saved.seed, restored);
+    assert.deepEqual(resumed.hunts.plans, plans);
+    assert.deepEqual(resumed.mods, g.mods);
+    assert.equal(resumed.hp, g.hp);
+    for (let stage = 0; stage < STAGES; stage++) {
+      assert(validHunt({ ...saved, stage }));
+      assert(!validHunt({ ...saved, stage, hunts: planHunts(saved.seed) }));
+    }
+    assert(!validHunt({ ...saved, overtime: undefined }));
+    for (const hunt of planHunts(saved.seed)) {
+      const inactive = structuredClone(plans);
+      inactive[inactive.findIndex((p) => p.stage === hunt.stage)] = hunt;
+      assert.equal(loadCheckpoint({ ...saved, hunts: inactive }), null);
+    }
+  }
+});
 
 test('Overtime rosters and layout mirrors repeat without changing the first lap', () => {
   for (let stage = 0; stage < STAGES; stage++) {

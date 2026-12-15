@@ -2,7 +2,7 @@
 
 [Public game](https://caleb-guyer.itch.io/recoil-foundry) · [Existing editor](https://itch.io/game/edit/5033600) · [Candidate opening copy](candidate-opening.html)
 
-**6.0.0-rc.4 is under local review.** The last public comparison identified 5.50.0, Melee Armory. Keep the project free and public. Preserve the existing project ID, uploads, current description, newer edits, linked history and feedback threads. Save the precise pre-change page and prior package before any authorized release. Match the existing upload name when replacing the HTML build. Confirm browser playback, input flags, AI disclosure, embedded frame, fullscreen and title. Follow the [current release checks](../browser-release-checklist.md).
+**6.0.0-rc.5 is under local review.** The last public comparison identified 5.50.0, Melee Armory. Keep the project free and public. Preserve the existing project ID, uploads, current description, newer edits, linked history and feedback threads. Save the precise pre-change page and prior package before any authorized release. Match the existing upload name when replacing the HTML build. Confirm browser playback, input flags, AI disclosure, embedded frame, fullscreen and title. Follow the [current release checks](../browser-release-checklist.md).
 
 ## Historical receipts
 
