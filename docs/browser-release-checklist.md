@@ -1,6 +1,6 @@
 # Browser release checks for 6.0
 
-**6.0.0-rc.2 is for testing.** See [support](browser-support.md), [notes](releases/6.0.0-rc.2.md) and [page copy](itch-io/candidate-opening.html).
+**6.0.0-rc.3 is for testing.** See [support](browser-support.md), [notes](releases/6.0.0-rc.3.md) and [page copy](itch-io/candidate-opening.html).
 
 1. Build a clean checkout with Node 24 and npm ci. Use the four regular shards, all eight maximal shards, TypeScript and the production build. Verify the installed version, root index, third-party notices and every asset in the ZIP. Keep the exact-commit workflow gates.
 2. Migrate old saves, resume all three modes and test failed imports, quota, competing tabs and recovery. Use a copy of the previous profile. Never overwrite the only backup.

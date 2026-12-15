@@ -2392,8 +2392,10 @@ function openProgress() {
 }
 function backFromProgress() {
   if (progress.restoring) return;
-  if (progressParent) showDialog(progressParent);
-  else resume();
+  if (progressParent) {
+    showDialog(progressParent);
+    content.querySelector<HTMLButtonElement>('#progress')?.focus();
+  } else resume();
 }
 function reloadProgress() {
   // Leave test, seed and Daily links behind when restoring the saved profile.
@@ -2425,8 +2427,10 @@ function openControls() {
   showDialog('controls');
 }
 function backFromControls() {
-  if (controlsParent) showDialog(controlsParent);
-  else {
+  if (controlsParent) {
+    showDialog(controlsParent);
+    $('pause-controls').focus();
+  } else {
     resume();
     if (game.mode === 'title') $('controls').focus();
   }
@@ -6566,7 +6570,7 @@ function showDialog(kind: string) {
       .querySelector<HTMLButtonElement>('[data-feedback-type][aria-pressed="true"]')
       ?.focus({ preventScroll: true });
     modal.scrollTop = 0;
-  } else if (['controls', 'progress', 'credits', 'next-goal'].includes(kind)) $('back').focus();
+  }
   if (
     [
       'upgrade',
@@ -6586,7 +6590,11 @@ function showDialog(kind: string) {
     content.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     modal.scrollTop = 0;
   }
-  if (kind === 'result' || kind.startsWith('quick-')) {
+  // Focusing Back first scrolls short displays past the explanation and backup controls.
+  if (
+    ['controls', 'progress', 'credits', 'next-goal', 'result'].includes(kind) ||
+    kind.startsWith('quick-')
+  ) {
     $('dialog-title').tabIndex = -1;
     $('dialog-title').focus({ preventScroll: true });
     modal.scrollTop = 0;
