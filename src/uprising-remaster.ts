@@ -549,7 +549,9 @@ export class UprisingRemaster {
         title +
         (u.outcome.result === 'success'
           ? ' · Job complete'
-          : ' · Objective missed · clear the patrol')
+          : g.combatEnemyCount || g.waves.pending || this.pending.length
+            ? ' · Objective missed · clear the patrol'
+            : ' · Objective missed · take the exit')
       );
     if (u.kind === 'defend') {
       const holds = this.spec?.holds ?? [20],

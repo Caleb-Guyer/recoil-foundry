@@ -4,6 +4,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Matter from 'matter-js';
 import { Game } from '../src/game.ts';
+import { recallMarker } from '../src/ballistics-art.ts';
+import { RECALL_TIME as TURN_TIME } from '../src/ballistics.ts';
+
+test('Recall shows its nominal outbound limit only beyond reach with conventional rounds', () => {
+  const g = new Game();
+  g.startWorkshop(['recall'], ['recall']);
+  const origin = g.primaryOrigin();
+  const range = 26 + 60 * g.gun.projectileSpeed * TURN_TIME;
+  g.aim = { ...origin, x: origin.x + range + 100 };
+  assert.equal(recallMarker(g)?.x, origin.x + range);
+  g.aim.x = origin.x - range - 100;
+  assert.equal(recallMarker(g)?.x, origin.x - range);
+  g.aim.x = origin.x + range - 10;
+  assert.equal(recallMarker(g), null);
+  g.aim.x += 200;
+  g.mods.push('vector');
+  assert.equal(recallMarker(g), null);
+  g.mods = [];
+  assert.equal(recallMarker(g), null);
+});
 import type { Enemy, Input, Shot } from '../src/game.ts';
 import {
   MODS,

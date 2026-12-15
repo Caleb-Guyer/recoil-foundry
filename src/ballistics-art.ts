@@ -1,6 +1,49 @@
 import type { Game } from './game.ts';
 import { clamp, direction } from './rules.ts';
-import { CHARGE_TIME, ECHO_DELAY, FUSE_TIME } from './ballistics.ts';
+import { CHARGE_TIME, ECHO_DELAY, FUSE_TIME, RECALL_TIME } from './ballistics.ts';
+import { ORIGINAL_GUN_IDS } from './starting-guns.ts';
+
+/** Free-flight reference only. Do not promise a hit through cover or on a curved path. */
+export function recallMarker(g: Game) {
+  if (
+    !g.mods.includes('recall') ||
+    !ORIGINAL_GUN_IDS.includes(g.startingGun) ||
+    g.shiftMorphs.equipped ||
+    g.mods.some((id) =>
+      ['mass-driver', 'vector', 'cutting-torch', 'rail-spike', 'suspension', 'orbit'].includes(id),
+    )
+  )
+    return null;
+  const origin = g.primaryOrigin();
+  const range = 26 + g.gun.projectileSpeed * 60 * RECALL_TIME;
+  if (Math.hypot(g.aim.x - origin.x, g.aim.y - origin.y) <= range + 16) return null;
+  const d = direction(origin, g.aim);
+  return { x: origin.x + d.x * range, y: origin.y + d.y * range, angle: Math.atan2(d.y, d.x) };
+}
+
+export function drawRecallMarker(c: CanvasRenderingContext2D, g: Game, scale: number) {
+  const point = recallMarker(g);
+  if (!point) return;
+  c.save();
+  c.translate(point.x, point.y);
+  c.rotate(point.angle);
+  c.scale(1 / scale, 1 / scale);
+  c.beginPath();
+  c.moveTo(-7, -4);
+  c.lineTo(0, -4);
+  c.arc(0, 0, 4, -Math.PI / 2, Math.PI / 2);
+  c.lineTo(-7, 4);
+  c.moveTo(-3, 0);
+  c.lineTo(-7, 4);
+  c.lineTo(-3, 8);
+  c.lineWidth = 4;
+  c.strokeStyle = '#0c1722';
+  c.stroke();
+  c.lineWidth = 2;
+  c.strokeStyle = '#ffd294';
+  c.stroke();
+  c.restore();
+}
 
 export function drawBallistics(c: CanvasRenderingContext2D, g: Game, reduced: boolean) {
   c.save();

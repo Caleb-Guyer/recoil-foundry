@@ -149,7 +149,7 @@ import { squadLineEnd } from './squads.ts';
 import { LIFT_PERIOD, CRUSHER_TELL, CRUMBLE_TELL, CRUMBLE_RESET } from './hazards.ts';
 import { EXTRACTION, OVERTIME_LIFT, OVERTIME_STEPS } from './escape-layout.ts';
 import { drawMassRound } from './mass-driver-art.ts';
-import { drawBallistics } from './ballistics-art.ts';
+import { drawBallistics, drawRecallMarker } from './ballistics-art.ts';
 import { drawFusions } from './fusions-art.ts';
 import { drawInteractionCues } from './interaction-cues.ts';
 import type { GoalCue } from './goal-run.ts';
@@ -1161,6 +1161,7 @@ export class Renderer {
     if (g.mode === 'playing' && g.escape?.phase !== 'extracting' && !g.finale.cinema?.locked) {
       const a = g.aim,
         r = 6 + g.muzzle * 70;
+      drawRecallMarker(c, g, this.scale);
       this.circle(a, r, '#dce8e1', false, 1 / this.scale);
       for (const sign of [-1, 1]) {
         this.line(

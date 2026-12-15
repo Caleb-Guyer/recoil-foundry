@@ -202,7 +202,8 @@ export const FIREARM_MODS = [
   {
     id: 'crossfire',
     name: 'Crossfire',
-    description: 'Three firing lanes. 55% damage each. 20% longer shot delay.',
+    description:
+      'Three lanes fan out. Close in to land more hits. 55% damage each, 20% longer delay.',
     mark: 'crossfire',
   },
   {
@@ -310,7 +311,8 @@ export const FIREARM_MODS = [
   {
     id: 'recall',
     name: 'Recall',
-    description: 'Rounds pierce once, then curve back to you. 25% lighter hits.',
+    description:
+      'Pierce once and return after a short flight. Get close to hit twice. 25% lighter hits.',
     mark: 'recall',
   },
   {

@@ -7686,7 +7686,18 @@ function frame(now: number) {
       $('portal-touch').setAttribute('aria-pressed', 'false');
     }
     $<HTMLProgressElement>('health').value = game.hp;
-    const objective = game.uprising.status;
+    const job = game.uprising;
+    const target =
+      job.waiting && !game.combatEnemyCount && !game.waves.pending
+        ? job.remaster.objectiveTarget
+        : null;
+    const objective =
+      job.status +
+      (target && Math.abs(target.x - game.player.position.x) > 150
+        ? target.x > game.player.position.x
+          ? ' →'
+          : ' ←'
+        : '');
     $('uprising-status').hidden = game.mode !== 'playing' || !objective;
     if ($('uprising-status').textContent !== objective)
       $('uprising-status').textContent = objective;
