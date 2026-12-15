@@ -1421,7 +1421,7 @@ export class Renderer {
     c.textAlign = 'center';
     c.fillStyle = accent;
     c.font = 'bold 20px monospace';
-    c.fillText('NEW GAME+ ↑', 6664, 661);
+    c.fillText(overtime ? 'NEW GAME+' : 'EXIT', x, restY - 133);
     c.font = '10px monospace';
     c.fillText(overtime ? 'KEEP YOUR GUN · HARDER RUN' : 'FINISH RUN', x, restY - 117);
     if (g.escape.phase === 'route') {

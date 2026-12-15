@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import Matter from 'matter-js';
 import { Game, EXTRACTION_DURATION } from '../src/game.ts';
 import type { Input } from '../src/game.ts';
+import { Renderer } from '../src/render.ts';
 import { getOvertimeLevel, overtimeHealth, overtimeSeed } from '../src/overtime.ts';
 import { getLevel } from '../src/levels.ts';
 import { ENEMY_STATS, bossPhase, isBoss } from '../src/enemies.ts';
@@ -42,6 +43,48 @@ function clearedFinal() {
   assert(g.clear);
   return g;
 }
+test('each departure sign names its own lift and first clears only advertise Exit', () => {
+  const g = clearedFinal();
+  g.startEscape();
+  assert(g.overtimeLift);
+  const labels: [string, number, number][] = [];
+  const renderer: Renderer = Object.assign(Object.create(Renderer.prototype), {
+    game: g,
+    line() {},
+    ctx: {
+      save() {},
+      restore() {},
+      fillRect() {},
+      fillText(label: string, x: number, y: number) {
+        labels.push([label, x, y]);
+      },
+    },
+  });
+  renderer.drawEscapeLift(false, false);
+  assert.deepEqual(labels, [
+    ['EXIT', EXTRACTION.x, EXTRACTION.y - 133],
+    ['FINISH RUN', EXTRACTION.x, EXTRACTION.y - 117],
+  ]);
+  labels.length = 0;
+  renderer.drawEscapeLift(false, true);
+  assert.equal(labels[0][0], 'NEW GAME+');
+  assert.equal(labels[0][1], OVERTIME_LIFT.x);
+  const first = new Game();
+  first.start('RF-C111-AU1XZ');
+  first.stage = STAGES - 1;
+  first.clear = true;
+  first.startEscape();
+  assert(first.extractionLift);
+  assert(!first.overtimeLift);
+  labels.length = 0;
+  renderer.game = first;
+  renderer.drawExtraction(false);
+  assert.deepEqual(
+    labels.map(([text]) => text),
+    ['EXIT', 'FINISH RUN'],
+  );
+});
+
 function boardOvertime(g: Game) {
   if (!g.escape) g.startEscape();
   assert(g.overtimeLift);

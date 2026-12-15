@@ -1,6 +1,6 @@
 # Browser support
 
-**6.0.0-rc.3 is a local release candidate.** The last verified public package was 5.50.0. Check Settings → About & credits for the running version. The [release checklist](browser-release-checklist.md) distinguishes local acceptance from public verification.
+**6.0.0-rc.4 is a local release candidate.** The last verified public package was 5.50.0. Check Settings → About & credits for the running version. The [release checklist](browser-release-checklist.md) distinguishes local acceptance from public verification.
 
 | Surface | Target for 6.0 |
 | --- | --- |
