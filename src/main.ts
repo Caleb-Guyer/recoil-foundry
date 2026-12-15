@@ -2394,7 +2394,7 @@ function backFromProgress() {
   if (progress.restoring) return;
   if (progressParent) {
     showDialog(progressParent);
-    content.querySelector<HTMLButtonElement>('#progress')?.focus();
+    modal.querySelector<HTMLButtonElement>('#progress')?.focus();
   } else resume();
 }
 function reloadProgress() {
