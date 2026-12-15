@@ -15,12 +15,16 @@ export class FirstSessionGuide {
   fired = false;
   recoiled = false;
   hit = false;
+  landings = 0;
+  private airborneLift = false;
   private originX = 0;
   private shots = 0;
   private kills = 0;
   start(g: Game, warmup = false) {
     this.active = true;
     this.warmup = warmup;
+    this.landings = 0;
+    this.airborneLift = false;
     this.moved = this.jumped = this.fired = this.recoiled = this.hit = false;
     this.originX = g.player.position.x;
     this.shots = g.shotCount;
@@ -39,12 +43,29 @@ export class FirstSessionGuide {
     const emitted = g.shotCount > this.shots;
     this.fired ||= emitted;
     const liftAim = (input.aim.y - g.player.position.y) * (g.startingGun === 'spear' ? -1 : 1);
-    this.recoiled ||=
+    const lifted =
       emitted &&
       !g.grounded &&
       liftAim > 60 &&
       Math.abs(input.aim.x - g.player.position.x) < liftAim &&
       g.player.velocity.y < -3;
+    this.recoiled ||= lifted;
+    if (this.warmup) {
+      this.airborneLift ||= lifted;
+      if (g.grounded) {
+        const { x, y } = g.player.position;
+        const ledge = g.level.solids[0];
+        if (
+          this.airborneLift &&
+          ledge &&
+          x >= ledge.x &&
+          x <= ledge.x + ledge.w &&
+          Math.abs(y + 18 - ledge.y) < 6
+        )
+          this.landings = Math.min(2, this.landings + 1);
+        this.airborneLift = false;
+      }
+    }
     this.hit ||= g.kills > this.kills;
     this.shots = g.shotCount;
   }
@@ -109,7 +130,10 @@ export class FirstSessionGuide {
       ),
       target: 'Hit a practice target.',
       exit: 'Room clear. Follow the lit door to the right →',
-      done: 'Ready when you are. Done returns to the menu.',
+      done:
+        this.landings === 2
+          ? 'Ready. Two recoil landings! Done returns to the menu.'
+          : 'Ready. Optional challenge · land on the striped ledge twice using recoil.',
     };
     return text[key];
   }

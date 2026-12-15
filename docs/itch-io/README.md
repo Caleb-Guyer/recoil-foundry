@@ -1,10 +1,12 @@
-# itch.io launch
+# itch.io release operations
 
-[Play Recoil Foundry on itch.io](https://caleb-guyer.itch.io/recoil-foundry). The [release operations record](../release-operations.md) identifies the current published build, verified GitHub ZIP and itch.io upload. Project ID: `5033600`. The [5.6 launch devlog and ten-minute playtest invitation](https://caleb-guyer.itch.io/recoil-foundry/devlog/1717658/recoil-foundry-56-is-live-trailer-ten-minute-playtest) are public, with the official trailer, custom cover and comments enabled. The earlier [3.0 launch devlog](https://caleb-guyer.itch.io/recoil-foundry/devlog/1676915/dead-signal-is-here-recoil-foundry-30) remains available.
+[Public game](https://caleb-guyer.itch.io/recoil-foundry) · [Existing editor](https://itch.io/game/edit/5033600) · [Candidate opening copy](candidate-opening.html)
 
-Current build: **5.6.0 — Remix Gauntlet**, itch.io upload **19890526**, published 19 October 2026 from the verified `v5.6.0` release archive. The description and featured YouTube trailer reflect the current game. [Package and browser verification](../validation/itch-5.6.0-publication.md).
+**6.0.0-rc.1 is under local review.** The last public comparison identified 5.50.0, Melee Armory. Keep the project free and public. Preserve the existing project ID, uploads, current description, newer edits, linked history and feedback threads. Save the precise pre-change page and prior package before any authorized release. Match the existing upload name when replacing the HTML build. Confirm browser playback, input flags, AI disclosure, embedded frame, fullscreen and title. Follow the [current release checks](../browser-release-checklist.md).
 
-The [active playtest guide](../playtests/5.6.0/README.md) accepts comments on the devlog or a structured GitHub issue form. Its [moderator sheet](../playtests/5.6.0/moderator.md) has ten empty observation slots and a three-fix triage table. Recruitment is open; no human sessions are claimed. [Setup and publication checks](../validation/playtest-5.6.0-setup.md).
+## Historical receipts
+
+The [5.6 publication](../validation/itch-5.6.0-publication.md) used upload 19890526. The [5.6 devlog](https://caleb-guyer.itch.io/recoil-foundry/devlog/1717658/recoil-foundry-56-is-live-trailer-ten-minute-playtest) and the [3.0 devlog](https://caleb-guyer.itch.io/recoil-foundry/devlog/1676915/dead-signal-is-here-recoil-foundry-30) document earlier launches. The following setup and assets are historical.
 
 ## Page
 

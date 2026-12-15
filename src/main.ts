@@ -920,7 +920,7 @@ const warmupTools = document.createElement('div');
 warmupTools.className = 'workshop-tools';
 warmupTools.hidden = true;
 warmupTools.innerHTML =
-  '<button id="warmup-controls" class="quiet">Controls</button><button id="warmup-done" class="quiet">Done</button>';
+  '<button id="warmup-controls" class="quiet">Controls</button><button id="warmup-reset" class="quiet">Retry</button><button id="warmup-done" class="quiet">Done</button>';
 document.querySelector('.run-info')!.prepend(warmupTools);
 const rawSettings = read('rf-settings-v2');
 const prefs = (rawSettings && typeof rawSettings === 'object' ? rawSettings : {}) as {
@@ -1383,6 +1383,7 @@ function updateTitle() {
       '. Saved challenges keep their original date.';
     $('daily').setAttribute('aria-label', $('daily').textContent + '. ' + $('daily').title);
   } else $('daily').removeAttribute('aria-label');
+  $('whats-new').title = 'Recoil Foundry ' + GAME_VERSION + ' · Melee Armory';
   $('workshop').title = 'Sandbox for collected fittings. Your runs stay saved.';
   $('continue').hidden = !checkpoint;
   $('play').classList.toggle('secondary-play', !!checkpoint);
@@ -2404,6 +2405,7 @@ function finishGuidance() {
   if (!game.testRun && !linkedFirstRunPreview) write(FIRST_SESSION_KEY, true);
 }
 function updateFirstSession() {
+  renderer.warmupLandings = firstSession.warmup ? firstSession.landings : null;
   if (firstSession.active && (firstSession.complete || (!firstSession.warmup && game.stage > 0))) {
     if (needsGuidance) finishGuidance();
     if (!firstSession.warmup && game.stage > 0) firstSession.stop();
@@ -4978,7 +4980,7 @@ function showDialog(kind: string) {
         (gun) =>
           `<div><dt>${STARTING_GUNS[gun].name}</dt><dd>${WEAPON_REQUIREMENTS[gun]}</dd></div>`,
       ).join('') +
-      '</dl><p class="practice-record-note">Seeker Rack can target exposed Cooling Core relays after the last patrol falls. Earned Bellows Cannons, Debt Collectors and Switchjacks are available in the Workshop.</p></details>' +
+      '</dl><p class="practice-record-note">Campaign, Daily and Quick Shift save separately. Continue restarts the current room. Earned Bellows Cannons, Debt Collectors and Switchjacks are available in Workshop and Quick Shift.</p></details>' +
       '<div class="actions"><button id="back" class="quiet">Back</button></div>';
     for (const gun of MELEE_IDS) $('drill-' + gun).onclick = () => openToolTrial(gun, 'update');
     drawRewardImages(content, game);
@@ -7042,6 +7044,7 @@ $('controls').onclick = openControls;
 $('learn').onclick = () => startWorkshop([], true);
 $('learn').hidden = false;
 $('warmup-controls').onclick = openControls;
+$('warmup-reset').onclick = () => startWorkshop([], true);
 $('warmup-done').onclick = menu;
 $('dismiss-tip').onclick = () => {
   finishGuidance();

@@ -1,6 +1,35 @@
-# Browser release support
+# Browser support
 
-Release target: **Windows desktop/laptop with keyboard and mouse**. The current software release on GitHub Pages and itch.io is **5.6.0**. Its [publication receipt](validation/itch-5.6.0-publication.md) records exact-commit CI, package verification and limited embedded-browser checks. The physical browser/hardware evidence below was collected for 2.96.1; it retains that original scope. The [release operations record](release-operations.md) preserves earlier software checks and publication history.
+**6.0.0-rc.1 is a local release candidate.** The last verified public package was 5.50.0. Check Settings → About & credits for the running version. The [release checklist](browser-release-checklist.md) distinguishes local acceptance from public verification.
+
+| Surface | Target for 6.0 |
+| --- | --- |
+| Current Windows Chrome and Edge, keyboard and mouse | Primary target. Verify a complete run on an ordinary laptop and a high-refresh desktop, including fullscreen and focus changes. |
+| Firefox on Windows | Check the same core controls, load, audio, backup and replay. Clip export depends on browser support. |
+| Controller, touch, small frames | Additional controls. Verify on physical hardware before advertising support. Prefer fullscreen and landscape. |
+| Screen readers | Menus, prompts and status have text equivalents in places. The action canvas still relies on vision. |
+
+## Start here
+
+Play → Campaign starts with the Service pistol. Move with A and D, jump with Space, aim with the mouse and fire downward while airborne. Use H for current controls and Esc to pause. Try Learn to play or the title's melee drills without committing a run. Reduce effects and adjust sound, bindings and controller settings in Settings.
+
+## Protect your progress
+
+- Campaign, Daily and Quick Shift have separate attempts. Continue restarts the current room. A saved Daily keeps its original UTC date. A new attempt in the same slot asks before replacing it.
+- Progress is local to the browser, profile and site. itch.io and Pages keep separate copies. Private sessions, blocked storage or clearing site data can prevent recovery.
+- In the original browser, choose Settings → Progress → Export backup before updating. Keep it. In the destination choose Import backup, check the preview, confirm and verify Continue. The import limit is 2 MiB in UTF-8. Undo import can restore the previous profile.
+- If a warning appears, keep the tab open and export first. For a conflict save both tabs' backups separately before reloading. Importing replaces a profile. It does not merge two branches of progress. Older builds may reject profiles with new slots.
+- A startup error has Reload and Get help. Check the connection or try a fresh tab. Avoid clearing site data. A failed optional view has its own retry.
+
+## Privacy and support
+
+Game progress and preferences use local storage. Backup files include your progress. Treat them as private. Share links can carry seeds, loadouts, route choices and challenge rules. Review copied reports and replay clips before sending. No gameplay analytics endpoint was found in the game client. Hosting platforms have their own policies.
+
+Report reproducible problems through [GitHub Issues](https://github.com/Caleb-Guyer/recoil-foundry/issues). Include version, browser, site, input, mode, seed, room, tool, actions, expected result and actual result. Omit private files. Settings → Report an issue can draft a report.
+
+## Historical measurements
+
+The following table and performance limitations belong to earlier releases. The [5.6.0 publication record](validation/itch-5.6.0-publication.md) and earlier physical reports retain their original scope.
 
 | Browser or input                 | Status                                                                                                                                                                                                                                |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

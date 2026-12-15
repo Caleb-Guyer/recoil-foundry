@@ -1,6 +1,6 @@
 {
   "name": "recoil-foundry",
-  "version": "5.52.0",
+  "version": "6.0.0-rc.1",
   "private": true,
   "type": "module",
   "description": "A physics roguelike with firearms, melee weapons, 170 upgrades, and twenty rooms of recoil-driven combat.",

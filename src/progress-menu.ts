@@ -28,7 +28,7 @@ export function progressMenu(
   const summary = progressSummary(store.snapshot());
   root.innerHTML =
     '<h2 id="dialog-title">Progress.</h2>' +
-    '<p class="progress-intro">Your progress stays in this browser on this device. Export a backup to keep a copy or move it to another browser.</p>' +
+    '<p class="progress-intro">Your progress stays in this browser on this device. itch.io and GitHub Pages keep separate saves. Export a backup before switching sites or browsers.</p>' +
     '<p class="progress-summary"></p><p class="progress-detail">Continue restarts the current room. Upgrade choices already offered are kept.</p>' +
     '<p id="progress-state" class="progress-state" role="status"></p>' +
     '<div class="actions"><button id="export-progress" class="primary">Export backup</button><button id="import-progress" class="quiet">Import backup</button><input id="progress-file" type="file" accept=".json,application/json" hidden></div>' +

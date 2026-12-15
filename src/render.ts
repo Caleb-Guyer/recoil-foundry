@@ -168,6 +168,7 @@ export class Renderer {
   camera: Vec = { x: 0, y: 0 };
   reduced = false;
   sceneryStaticPreview = false;
+  warmupLandings: number | null = null;
   cameraMode: CameraMode = 'follow';
   portalAim: Vec | null | undefined;
   goalCue: GoalCue | null = null;
@@ -872,6 +873,18 @@ export class Renderer {
     drawFinaleService(c, g, this.reduced);
     drawMaintenanceDetails(c, g);
     drawRecoilTrial(c, g);
+    if (g.workshop.active && g.workshop.scenario === 'standard' && this.warmupLandings !== null) {
+      const ledge = g.level.solids[0];
+      const done = this.warmupLandings === 2;
+      c.save();
+      c.translate(ledge.x, ledge.y);
+      c.fillStyle = done ? '#92e4c0' : '#f5c889';
+      for (let x = 4; x < ledge.w - 6; x += 14) c.fillRect(x, -3, 8, 6);
+      c.textAlign = 'center';
+      c.font = 'bold 15px system-ui';
+      c.fillText(done ? '✓ 2 / 2' : '↑  ' + this.warmupLandings + ' / 2', ledge.w / 2, -12);
+      c.restore();
+    }
     drawFreightLift(c, g);
     drawCrossing(c, g, this.reduced);
     drawCounterweights(c, g);

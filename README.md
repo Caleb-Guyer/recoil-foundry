@@ -1,14 +1,18 @@
 # Recoil Foundry
 
-**One gun. All recoil.**
+**Build your weapon. Ride recoil. Escape the Foundry.**
 
 [Play free on itch.io](https://caleb-guyer.itch.io/recoil-foundry) · [GitHub mirror](https://caleb-guyer.github.io/recoil-foundry/) · [Watch the official trailer](https://www.youtube.com/watch?v=rDDEY7eRPc4)
 
-A physics roguelike set inside a hostile factory. Build one gun between fights, use its kick to throw yourself through the air, and survive twenty rooms across five areas. Shoot down. Go up.
+Jump, fire down and ride recoil through twenty rooms in five factory zones. Pick jobs that change your route, build a weapon and face the Reclaimer. A fresh Campaign starts with the Service pistol. Try three melee weapons from the title before earning them, or draft a build immediately in a five-room Quick Shift.
+
+**Local candidate 6.0.0-rc.1** · [Release notes](docs/releases/6.0.0-rc.1.md) · [Support and save migration](docs/browser-support.md) · [Release checks](docs/browser-release-checklist.md)
+
+The links above open public builds. Check Settings → About for the version you are running. Each site keeps separate progress. Use Settings → Progress to export a backup before switching.
 
 [![Watch the official Recoil Foundry gameplay trailer](docs/trailer-5.6.0/Recoil-Foundry-YouTube-Thumbnail.png)](https://www.youtube.com/watch?v=rDDEY7eRPc4)
 
-[Watch the official gameplay trailer on YouTube — 52 seconds.](https://www.youtube.com/watch?v=rDDEY7eRPc4)
+[Watch the earlier gameplay trailer on YouTube — 52 seconds.](https://www.youtube.com/watch?v=rDDEY7eRPc4)
 
 **First time playing?** [Join the playtest discussion](https://itch.io/t/7174290/recoil-foundry-free-browser-does-recoil-movement-make-sense-in-the-first-ten-minutes). Play normally, then share what was fun, what got in your way and whether you actually restarted. Short sessions and returning players are welcome too.
 
@@ -21,7 +25,7 @@ A physics roguelike set inside a hostile factory. Build one gun between fights, 
 - **One next goal** on the title screen, in Pause and on results: follow automatic suggestions or track a revealed Logbook reward after your first victory.
 - An original procedural soundtrack and separate music/effects controls.
 
-**Melee Armory · 5.50.1.** Choose **Try melee weapons** on the title screen or **Melee weapon drills** under Play. Practice the Arc Katana, Foundry Hammer and Drive Spear before earning their Campaign licenses. Each range shows how your last attempt went and lets you change fittings. [Drill and combat refinements](docs/releases/5.50.1.md) · [Unlocks and fittings](docs/releases/5.50.0.md).
+**Melee Armory.** Choose **Try melee weapons** on the title screen or **Melee weapon drills** under Play. Practice the Arc Katana, Foundry Hammer and Drive Spear before earning their Campaign licenses. Each range shows how your last attempt went and lets you change fittings. [Drill and combat refinements](docs/releases/5.50.1.md) · [Unlocks and fittings](docs/releases/5.50.0.md).
 
 **Earn Your Arsenal — 5.49.0.** Bellows Cannon, Debt Collector and Switchjack now have distinct challenges: close-range defeats, one uninterrupted firing streak and a long recoil flight. The picker and Logbook show your best attempt, and previously earned weapons stay unlocked. All nine tools retain free private trials. [Challenge rules and save compatibility](docs/releases/5.49.0.md).
 

@@ -13,13 +13,17 @@
           panel.hidden = false;
           panel.querySelector('button').onclick = () => location.reload();
         };
-        window.addEventListener('error', (event) => {
-          if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) {
-            if (document.readyState === 'loading')
-              document.addEventListener('DOMContentLoaded', recover, { once: true });
-            else recover();
-          }
-        }, true);
+        window.addEventListener(
+          'error',
+          (event) => {
+            if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) {
+              if (document.readyState === 'loading')
+                document.addEventListener('DOMContentLoaded', recover, { once: true });
+              else recover();
+            }
+          },
+          true,
+        );
         setTimeout(recover, 15000);
       })();
     </script>
@@ -27,15 +31,15 @@
     <meta name="theme-color" content="#0a1118" />
     <meta
       name="description"
-      content="One gun. Twenty stages. A fast physics roguelike with varied obstacle layouts, recoil jumps, and a gun you build between fights."
+      content="Ride recoil through twenty factory rooms. Build a weapon, take on jobs and beat the Reclaimer. Play free in your browser."
     />
-    <title>Recoil Foundry — One gun. All recoil.</title>
+    <title>Recoil Foundry — Melee Armory</title>
     <link rel="canonical" href="https://caleb-guyer.github.io/recoil-foundry/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Recoil Foundry — One gun. All recoil." />
+    <meta property="og:title" content="Recoil Foundry — Melee Armory" />
     <meta
       property="og:description"
-      content="Build one absurd gun. Use its recoil to stay alive. A free browser physics roguelike with twenty rooms and branching upgrades."
+      content="Jump, fire down and ride recoil. Shape a twenty-room Campaign or draft a five-room Quick Shift. Try three melee drills for free."
     />
     <meta property="og:url" content="https://caleb-guyer.github.io/recoil-foundry/" />
     <meta
@@ -49,10 +53,10 @@
       content="Recoil Foundry: airborne gunfire in the Loading Docks. One gun. All recoil."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Recoil Foundry — One gun. All recoil." />
+    <meta name="twitter:title" content="Recoil Foundry — Melee Armory" />
     <meta
       name="twitter:description"
-      content="Build one absurd gun. Use its recoil to stay alive. Play free in your browser."
+      content="Build your weapon. Ride recoil. Escape the Foundry. Play free in your browser."
     />
     <meta
       name="twitter:image"
@@ -80,10 +84,17 @@
         "
       >
         <strong style="letter-spacing: 0.18em">RECOIL FOUNDRY</strong
-        ><span id="boot-status">Loading the Foundry…</span><noscript>Enable JavaScript to play.</noscript>
+        ><span id="boot-status">Loading the Foundry…</span
+        ><noscript>Enable JavaScript to play.</noscript>
         <div id="boot-retry" hidden>
           <button type="button" style="padding: 12px 24px; cursor: pointer">Reload</button>
-          <a href="https://github.com/Caleb-Guyer/recoil-foundry/issues" target="_blank" rel="noopener noreferrer" style="color: #e1b986; margin-left: 16px">Get help</a>
+          <a
+            href="https://github.com/Caleb-Guyer/recoil-foundry/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="color: #e1b986; margin-left: 16px"
+            >Get help</a
+          >
         </div>
       </main>
     </div>

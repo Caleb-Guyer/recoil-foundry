@@ -68,7 +68,7 @@ test('unique weapon challenges follow the original tool priorities and keep exac
   }
   for (const weapon of ['katana', 'hammer', 'spear'] as const) {
     assert.equal(nextGoal(p).id, 'weapon:' + weapon);
-    p.weapons.licenses.push(weapon);
+    p.weapons.licenses!.push(weapon);
   }
   assert.equal(nextGoal(p).id, 'complete');
   assert.match(nextGoal(p).requirement, /All twelve weapons/);
