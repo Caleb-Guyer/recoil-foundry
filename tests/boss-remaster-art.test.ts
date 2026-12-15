@@ -7,6 +7,8 @@ import { Game } from '../src/game.ts';
 import { Renderer } from '../src/render.ts';
 import { drawCrane } from '../src/crane-art.ts';
 import { drawKiln } from '../src/kiln-art.ts';
+import { dailyForDate } from '../src/daily.ts';
+import { drawReclaimerChassis } from '../src/finale-cinema-art.ts';
 
 type Operation = { op: string; args: number[]; width?: number; cap?: string };
 function canvas() {
@@ -31,6 +33,8 @@ function canvas() {
       if (key === 'fillText' || key === 'strokeText')
         return (...args: unknown[]) => text.push(args);
       if (key === 'setLineDash') return () => {};
+      if (key === 'createRadialGradient' || key === 'createLinearGradient')
+        return () => ({ addColorStop() {} });
       if (
         [
           'moveTo',
@@ -75,6 +79,65 @@ function canvas() {
     },
   };
 }
+test('pinned Daily rooms draw the Campaign boss art on their existing encounters', () => {
+  const g = new Game();
+  const renderer = Object.create(Renderer.prototype) as Renderer;
+  renderer.game = g;
+  const rooms = [
+    ['01', 3, 'loader'],
+    ['01', 7, 'kiln'],
+    ['01', 11, 'condenser'],
+    ['01', 15, 'sorter'],
+    ['02', 7, 'press'],
+    ['02', 11, 'turbine'],
+    ['02', 15, 'boss'],
+    ['04', 3, 'crane'],
+    ['01', 19, 'interceptor'],
+  ] as const;
+  const geometry = (op: Operation) => JSON.stringify([op.op, op.args]);
+  for (const [day, stage, kind] of rooms) {
+    g.start(dailyForDate('2026-11-' + day, 93)!.seed);
+    g.stage = stage;
+    g.loadRoom();
+    const e = g.enemies.find((enemy) => enemy.kind === kind)!;
+    assert(e && !g.bossRemaster.owns(e));
+    for (const reduced of [false, true]) {
+      renderer.reduced = reduced;
+      const expected = canvas(),
+        actual = canvas();
+      if (kind === 'interceptor') drawReclaimerChassis(expected.c, 1);
+      else
+        drawBossRemaster(
+          expected.c,
+          {
+            kind,
+            center: e.body.position,
+            phase: e.phase,
+            stage: 'combat',
+            progress: 1,
+            exposed: e.state === 'recover',
+            warnings: [],
+          },
+          reduced,
+        );
+      renderer.ctx = actual.c;
+      renderer.drawEnemies();
+      const parts = expected.operations.map(geometry);
+      const rendered = actual.operations.map(geometry);
+      assert(
+        parts.length > 5 &&
+          rendered.some(
+            (op, i) => op === parts[0] && parts.every((part, j) => part === rendered[i + j]),
+          ),
+        kind,
+      );
+      assert.equal(actual.depth, 0);
+    }
+  }
+  Matter.Composite.clear(g.engine.world, false);
+  Matter.Engine.clear(g.engine);
+});
+
 const visual = (kind: BossRemasterVisual['kind']): BossRemasterVisual => ({
   kind,
   center: { x: 1400, y: 380 },

@@ -1,5 +1,7 @@
 import { drawRivalMachine, drawRivalWreck } from './rival-shift-art.ts';
 import type { Vec } from './rules.ts';
+import type { Enemy } from './game.ts';
+import { isFirstShiftBoss } from './first-shift-rules.ts';
 import type { BossRemasterCue, BossRemasterVisual } from './boss-remaster-cues.ts';
 
 export type { BossRemasterCue, BossRemasterVisual } from './boss-remaster-cues.ts';
@@ -107,8 +109,6 @@ function debris(c: CanvasRenderingContext2D, state: BossRemasterVisual, reduced:
   }
 }
 
-const firstShift = (kind: BossRemasterVisual['kind']) =>
-  kind === 'loader' || kind === 'crane' || kind === 'press' || kind === 'kiln';
 const warningColor = (kind: BossRemasterVisual['kind']) =>
   kind === 'condenser' || kind === 'turbine' ? '#9bd5d0' : kind === 'kiln' ? '#efb278' : '#e0b07a';
 
@@ -279,6 +279,40 @@ function firstShiftWreck(c: CanvasRenderingContext2D, state: BossRemasterVisual,
   }
 }
 
+/** The same fitted casing also belongs on bosses running an older encounter script. */
+export function drawEncounterBossCasing(
+  c: CanvasRenderingContext2D,
+  enemy: Enemy,
+  reduced: boolean,
+) {
+  const kind = enemy.kind;
+  if (
+    enemy.hp <= 0 ||
+    (!isFirstShiftBoss(kind) &&
+      kind !== 'condenser' &&
+      kind !== 'sorter' &&
+      kind !== 'turbine' &&
+      kind !== 'boss')
+  )
+    return;
+  c.save();
+  c.globalAlpha *= Math.max(0.15, unit(1 - enemy.spawn / 0.65));
+  drawBossRemaster(
+    c,
+    {
+      kind,
+      center: enemy.body.position,
+      phase: enemy.phase,
+      stage: 'combat',
+      progress: 1,
+      exposed: enemy.state === 'recover',
+      warnings: [],
+    },
+    reduced,
+  );
+  c.restore();
+}
+
 /** World-space decoration only. This never draws text or a second health bar. */
 export function drawBossRemaster(
   c: CanvasRenderingContext2D,
@@ -292,7 +326,7 @@ export function drawBossRemaster(
   c.translate(state.center.x, state.center.y);
   if (state.stage === 'destroyed') {
     if (state.kind === 'turbine' || state.kind === 'boss') drawRivalWreck(c, state, reduced);
-    else if (firstShift(state.kind)) firstShiftWreck(c, state, reduced);
+    else if (isFirstShiftBoss(state.kind)) firstShiftWreck(c, state, reduced);
     else debris(c, state, reduced);
     c.restore();
     return;
@@ -301,7 +335,7 @@ export function drawBossRemaster(
     state.stage === 'startup' ? 1 - p : state.stage === 'transition' ? Math.sin(p * Math.PI) : 0;
   if (state.kind === 'turbine' || state.kind === 'boss') {
     drawRivalMachine(c, state, reduced);
-  } else if (firstShift(state.kind)) {
+  } else if (isFirstShiftBoss(state.kind)) {
     firstShiftMachine(c, state.kind, phase, opening, reduced);
   } else if (state.kind === 'condenser') {
     condenserCollar(c, phase, opening * (reduced ? 9 : 20));

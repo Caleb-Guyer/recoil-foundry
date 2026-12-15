@@ -29,6 +29,11 @@ export const FINALE_DURATIONS = {
   escape: 5,
   destruction: 7,
 } as const;
+export const CINEMA_HULL_SIZES = [
+  [66, 74],
+  [110, 105],
+  [110, 120],
+] as const;
 export const finaleFormHealth = (base: number, phase: number, overtime: boolean) =>
   Math.round(base * (overtime ? [1, 1.2, 1.4] : [1, 1.12, 1.25])[phase]);
 export function cinemaSolids(phase: number, mirrored: boolean, remix?: BossRemixId): Solid[] {
@@ -180,11 +185,7 @@ export class FinaleDirector {
     f.phase = e.phase = phase;
     g.reachedFinalePhase = Math.max(g.reachedFinalePhase, phase) as 0 | 1 | 2;
     f.rebuild();
-    const [w, h] = [
-      [66, 74],
-      [110, 105],
-      [110, 120],
-    ][phase];
+    const [w, h] = CINEMA_HULL_SIZES[phase];
     // Matter bounds include velocity padding. Size the actual vertices so a
     // moving or previously hidden hull cannot shrink the next form's hitbox.
     const xs = e.body.vertices.map((v) => v.x),

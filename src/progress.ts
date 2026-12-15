@@ -64,7 +64,7 @@ import { ARCHIVE_KEY, migrateArchive, validArchive, encounterArchive } from './a
 import { MILESTONES_KEY, loadMilestones, validMilestones, unlockGoals } from './longevity.ts';
 import { VICTORIES_KEY, loadEncounters } from './practice.ts';
 import { RUN_HISTORY_KEY, loadRunHistory } from './run-history.ts';
-import { DAILY_BESTS_KEY, dailyForDate, dailyFromSeed } from './daily.ts';
+import { DAILY_BESTS_KEY, dailyForDate, dailyFromSeed, isUnsupportedDailySeed } from './daily.ts';
 import { BLUEPRINTS_KEY, loadBlueprints, validBlueprintSlots } from './blueprints.ts';
 import {
   PRACTICE_RECORDS_KEY,
@@ -74,9 +74,18 @@ import {
 
 export const PROGRESS_KEY = 'rf-progress-v1';
 export const CHECKPOINT_KEY = 'rf-checkpoint-v5';
+export const DAILY_CHECKPOINT_KEY = 'rf-daily-checkpoint-v1';
+export const DAILY_REWARDS_KEY = 'rf-daily-rewards-v1';
+export function attemptKey(seed: string) {
+  return dailyFromSeed(seed) || isUnsupportedDailySeed(seed) ? DAILY_CHECKPOINT_KEY : CHECKPOINT_KEY;
+}
+export function rewardKey(seed: string) {
+  return attemptKey(seed) === DAILY_CHECKPOINT_KEY ? DAILY_REWARDS_KEY : RUN_REWARDS_KEY;
+}
 // Nine tools across three courses can retain 27 full-resolution race ghosts.
 // Keep their original frame budget while leaving a strict import-size bound.
 export const BACKUP_LIMIT = 2 * 1024 * 1024;
+export const BACKUP_TOO_LARGE = 'This backup is too large (maximum ' + BACKUP_LIMIT / 1024 / 1024 + ' MB).';
 export const PROGRESS_KEYS = [
   QUICK_SHIFT_CONTINUE_KEY,
   QUICK_SHIFT_RECORDS_KEY,
@@ -84,10 +93,12 @@ export const PROGRESS_KEYS = [
   BOSS_REMIXES_KEY,
   WEAPON_UNLOCKS_KEY,
   RUN_REWARDS_KEY,
+  DAILY_REWARDS_KEY,
   GOAL_RUN_KEY,
   TRACKED_GOAL_KEY,
   UPRISING_RECORDS_KEY,
   CHECKPOINT_KEY,
+  DAILY_CHECKPOINT_KEY,
   DISCOVERIES_KEY,
   LOGBOOK_KEY,
   COMMENDATIONS_KEY,
@@ -157,25 +168,32 @@ export function mergeDailyRecords(raw: unknown, current: Record<string, number>)
   return Object.fromEntries([...archived, ...Object.entries(current)]);
 }
 function normalize(read: (key: string) => unknown): ProgressValues {
-  const checkpoint = loadCheckpoint(
+  const shared = loadCheckpoint(
     read(CHECKPOINT_KEY) ?? read('rf-checkpoint-v4') ?? read('rf-checkpoint-v3'),
   );
-  const discovered = discoverBuild(
+  // A pre-split profile has one room-entry save. Move it inside the existing
+  // profile transaction, including archived Daily dates, on the first write.
+  const legacyDaily = shared && attemptKey(shared.seed) === DAILY_CHECKPOINT_KEY ? shared : null;
+  const daily = loadCheckpoint(read(DAILY_CHECKPOINT_KEY)) ?? legacyDaily;
+  const checkpoint = legacyDaily ? null : shared;
+  const rewards = loadRunRewards(read(RUN_REWARDS_KEY));
+  const legacyLedger = rewards && rewardKey(rewards.seed) === DAILY_REWARDS_KEY ? rewards : null;
+  const discovered = discoverBuild(discoverBuild(
     loadDiscoveries(read(DISCOVERIES_KEY)),
     checkpoint?.mods ?? [],
     checkpoint?.legacyMods,
-  );
+  ), daily?.mods ?? [], daily?.legacyMods);
   const earned = loadCommendations(read(COMMENDATIONS_KEY));
   const victories = loadEncounters(read(VICTORIES_KEY));
   const history = loadRunHistory(read(RUN_HISTORY_KEY));
-  const book = migrateLogbook(read(LOGBOOK_KEY), checkpoint, history, victories);
+  const book = migrateLogbook(read(LOGBOOK_KEY), checkpoint ?? daily, history, victories);
   const values: ProgressValues = {
     [QUICK_SHIFT_CONTINUE_KEY]: loadQuickShiftContinue(read(QUICK_SHIFT_CONTINUE_KEY)),
     [QUICK_SHIFT_RECORDS_KEY]: loadQuickShiftRecords(read(QUICK_SHIFT_RECORDS_KEY)),
     [FINALE_PROGRESS_KEY]: loadFinaleProgress(read(FINALE_PROGRESS_KEY)),
     [WEAPON_UNLOCKS_KEY]: migrateWeaponUnlocks(
       read(WEAPON_UNLOCKS_KEY),
-      checkpoint,
+      checkpoint ?? daily,
       history,
       book,
       earned,
@@ -183,10 +201,12 @@ function normalize(read: (key: string) => unknown): ProgressValues {
       victories.map((v) => v.kind),
     ),
     [BOSS_REMIXES_KEY]: loadBossRemixes(read(BOSS_REMIXES_KEY)),
-    [RUN_REWARDS_KEY]: loadRunRewards(read(RUN_REWARDS_KEY)),
+    [RUN_REWARDS_KEY]: legacyLedger ? null : rewards,
+    [DAILY_REWARDS_KEY]: loadRunRewards(read(DAILY_REWARDS_KEY)) ?? legacyLedger,
     [GOAL_RUN_KEY]: loadGoalRun(read(GOAL_RUN_KEY)),
     [TRACKED_GOAL_KEY]: loadTrackedGoal(read(TRACKED_GOAL_KEY)),
     [CHECKPOINT_KEY]: checkpoint,
+    [DAILY_CHECKPOINT_KEY]: daily,
     [UPRISING_RECORDS_KEY]: loadUprisingRecords(read(UPRISING_RECORDS_KEY)),
     [DISCOVERIES_KEY]: discovered,
     [LOGBOOK_KEY]: book,
@@ -251,6 +271,8 @@ export function validateProgress(raw: unknown): ProgressValues | null {
       !PROGRESS_KEYS.every(
         (k) =>
           k === QUICK_SHIFT_CONTINUE_KEY ||
+          k === DAILY_CHECKPOINT_KEY ||
+          k === DAILY_REWARDS_KEY ||
           k === QUICK_SHIFT_RECORDS_KEY ||
           k === FINALE_PROGRESS_KEY ||
           k === BOSS_REMIXES_KEY ||
@@ -281,6 +303,10 @@ export function validateProgress(raw: unknown): ProgressValues | null {
     if (Object.hasOwn(raw, WEAPON_UNLOCKS_KEY) && !validWeaponUnlocks(raw[WEAPON_UNLOCKS_KEY]))
       return null;
     if (Object.hasOwn(raw, RUN_REWARDS_KEY) && !validRunRewards(raw[RUN_REWARDS_KEY])) return null;
+    if (Object.hasOwn(raw, DAILY_REWARDS_KEY) && raw[DAILY_REWARDS_KEY] !== null) {
+      const ledger = loadRunRewards(raw[DAILY_REWARDS_KEY]);
+      if (!ledger || !validRunRewards(raw[DAILY_REWARDS_KEY]) || rewardKey(ledger.seed) !== DAILY_REWARDS_KEY) return null;
+    }
     if (Object.hasOwn(raw, GOAL_RUN_KEY) && !validGoalRun(raw[GOAL_RUN_KEY])) return null;
     if (Object.hasOwn(raw, TRACKED_GOAL_KEY) && !validTrackedGoal(raw[TRACKED_GOAL_KEY]))
       return null;
@@ -341,7 +367,13 @@ export function validateProgress(raw: unknown): ProgressValues | null {
       !validPracticeRecords(raw[PRACTICE_RECORDS_KEY])
     )
       return null;
-    if (checkpoint !== null && !loadCheckpoint(checkpoint)) return null;
+    const saved = loadCheckpoint(checkpoint);
+    if (checkpoint !== null && !saved) return null;
+    if (Object.hasOwn(raw, DAILY_CHECKPOINT_KEY) && raw[DAILY_CHECKPOINT_KEY] !== null) {
+      const daily = loadCheckpoint(raw[DAILY_CHECKPOINT_KEY]);
+      if (!daily || attemptKey(daily.seed) !== DAILY_CHECKPOINT_KEY) return null;
+      if (saved && attemptKey(saved.seed) === DAILY_CHECKPOINT_KEY) return null;
+    }
     const arrays = [
       [DISCOVERIES_KEY, loadDiscoveries(raw[DISCOVERIES_KEY])],
       [COMMENDATIONS_KEY, loadCommendations(raw[COMMENDATIONS_KEY])],
@@ -407,7 +439,7 @@ export function validateProgress(raw: unknown): ProgressValues | null {
   }
 }
 export function parseProgressBackup(text: string): ProgressBackup {
-  if (text.length > BACKUP_LIMIT) throw new Error('This backup is too large (maximum 2 MB).');
+  if (new TextEncoder().encode(text).byteLength > BACKUP_LIMIT) throw new Error(BACKUP_TOO_LARGE);
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -437,12 +469,14 @@ export function parseProgressBackup(text: string): ProgressBackup {
 }
 export function progressSummary(values: ProgressValues) {
   const save = loadCheckpoint(values[CHECKPOINT_KEY]);
+  const daily = loadCheckpoint(values[DAILY_CHECKPOINT_KEY]);
   const recoil = loadRecoilProfile(values[RECOIL_TRIALS_KEY]);
   const quick = loadQuickShiftContinue(values[QUICK_SHIFT_CONTINUE_KEY]);
   return {
-    run: save
-      ? `Room ${save.stage + 1}${save.security ? ' · Security ' + save.security.level : ''}${save.overtime ? ' · Overtime' : ''}${save.reward ? ' · upgrade waiting' : ''}`
-      : 'No saved run',
+    run: [save ? `Campaign · Room ${save.stage + 1}${save.security ? ' · Security ' + save.security.level : ''}${save.overtime ? ' · Overtime' : ''}${save.reward ? ' · upgrade waiting' : ''}` : '',
+      daily ? `Daily ${daily.seed.slice(-10)} · Room ${daily.stage + 1}` : '',
+      quick ? `Quick Shift · Room ${quick.state.round + 1} / 5` : '',
+    ].filter(Boolean).join(' · ') || 'No saved run',
     upgrades: loadDiscoveries(values[DISCOVERIES_KEY]).length,
     victories: loadEncounters(values[VICTORIES_KEY]).length,
     commendations: loadCommendations(values[COMMENDATIONS_KEY]).length,
@@ -530,6 +564,8 @@ export class ProgressStore {
             }
           }
         }
+        const oldSlot = legacy.get(CHECKPOINT_KEY) ?? legacy.get('rf-checkpoint-v4') ?? legacy.get('rf-checkpoint-v3');
+        if (oldSlot != null && !loadCheckpoint(oldSlot)) unreadable = true;
         this.values = normalize((k) => legacy.get(k));
         if (unreadable) {
           this.state = 'unreadable';
@@ -590,17 +626,17 @@ export class ProgressStore {
       throw new Error(
         'This tab’s progress could not be validated for export. Reload to read the saved copy.',
       );
-    return JSON.stringify(
+    const payload =
       {
         format: 'recoil-foundry-progress',
         version: 1,
         createdAt: new Date().toISOString(),
         gameVersion,
         values,
-      } satisfies ProgressBackup,
-      null,
-      2,
-    );
+      } satisfies ProgressBackup;
+    const encoded = JSON.stringify(payload);
+    if (new TextEncoder().encode(encoded).byteLength > BACKUP_LIMIT) throw new Error(BACKUP_TOO_LARGE);
+    return encoded;
   }
   restore(backup: ProgressBackup) {
     const valid = validateProgress(backup.values);

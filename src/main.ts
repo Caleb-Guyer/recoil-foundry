@@ -191,7 +191,6 @@ import {
   WEAPON_REQUIREMENTS,
 } from './weapon-unlocks.ts';
 import {
-  RUN_REWARDS_KEY,
   loadRunRewards,
   addRunRewards,
   commendationRewards,
@@ -421,7 +420,7 @@ import {
 } from './controller-menu.ts';
 import { controllerPortalTarget } from './controller-target.ts';
 import { musicScene } from './music-score.ts';
-import { ProgressStore, PROGRESS_KEY, CHECKPOINT_KEY, mergeDailyRecords } from './progress.ts';
+import { ProgressStore, PROGRESS_KEY, CHECKPOINT_KEY, DAILY_CHECKPOINT_KEY, attemptKey, rewardKey, mergeDailyRecords } from './progress.ts';
 import { goalById, type GoalProgress } from './next-goal.ts';
 import {
   GOAL_RUN_KEY,
@@ -623,11 +622,10 @@ function write(key: string, value: unknown) {
   }
   updateSaveStatus();
 }
-const storedCheckpoint = loadCheckpoint(
-  read('rf-checkpoint-v5') ?? read('rf-checkpoint-v4') ?? read('rf-checkpoint-v3'),
-);
-let unavailableDailySave = !!storedCheckpoint && isUnsupportedDailySeed(storedCheckpoint.seed);
-let checkpoint = unavailableDailySave ? null : storedCheckpoint;
+let checkpoint = loadCheckpoint(read(CHECKPOINT_KEY));
+let dailyCheckpoint = loadCheckpoint(read(DAILY_CHECKPOINT_KEY));
+const storedCheckpoint = checkpoint ?? dailyCheckpoint;
+let unavailableDailySave = !!dailyCheckpoint && isUnsupportedDailySeed(dailyCheckpoint.seed);
 let quickCheckpoint = loadQuickShiftContinue(read(QUICK_SHIFT_CONTINUE_KEY));
 let quickSetupSeed = newQuickShiftSeed();
 let quickSetupGun: StartingGun = 'pistol';
@@ -765,9 +763,12 @@ document.getElementById('app')!.innerHTML = `
  <div class="hud"><div class="health-meter"><span id="health-trail" aria-hidden="true"></span><progress id="health" max="100" value="100" aria-label="Health"></progress></div><div id="factory-condition" class="factory-condition" hidden><strong id="factory-name"></strong><span id="factory-hint"></span></div><div class="run-info"><span id="stage">01 / ${String(STAGES).padStart(2, '0')}</span><button id="pause" class="icon" aria-label="Pause" title="Pause · Esc"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg></button></div></div>
  <section id="title-screen">
   <div class="title-content"><button id="whats-new" class="update-link" aria-haspopup="dialog"><span>Melee Armory</span><span>Try melee weapons →</span></button><h1><span>RECOIL</span><small>FOUNDRY</small></h1>
-   <button id="play" class="primary">Play <span aria-hidden="true">↗</span></button>
+   <div class="resume-actions">
+    <button id="continue" class="primary" hidden>Continue Campaign</button>
+    <button id="play" class="primary">Play <span aria-hidden="true">↗</span></button>
+   </div>
    <button id="security" class="quiet security-selector" aria-haspopup="dialog" hidden>Security · Standard</button>
-   <div class="title-actions"><button id="daily" class="quiet">Daily run</button><button id="continue" class="quiet" ${checkpoint ? '' : 'hidden'}>Continue</button><button id="practice" class="quiet" hidden>Practice</button><button id="workshop" class="quiet">Workshop <span id="workshop-badge" class="new-badge" aria-hidden="true" hidden>New</span></button><button id="learn" class="quiet" hidden>Learn to play</button></div>
+   <div class="title-actions"><button id="continue-daily" class="quiet" hidden>Continue Daily</button><button id="daily" class="quiet">Daily run</button><button id="practice" class="quiet" hidden>Practice</button><button id="workshop" class="quiet">Workshop <span id="workshop-badge" class="new-badge" aria-hidden="true" hidden>New</span></button><button id="learn" class="quiet" hidden>Learn to play</button></div>
    <p id="title-controls" class="title-controls"><kbd>A</kbd><kbd>D</kbd> move <i>·</i> <kbd>Space</kbd> jump <i>·</i> Mouse fire</p>
    <p id="title-hint" class="recoil-hint">Shoot down. Go up.</p>
    <button id="next-goal" class="next-goal" aria-haspopup="dialog" hidden><span class="next-goal-copy"><span id="next-goal-label" class="next-goal-label">Next goal</span><strong id="next-goal-title"></strong><span id="next-goal-summary" class="next-goal-summary"></span></span><span class="next-goal-end"><span id="next-goal-count" class="next-goal-count" hidden></span><span aria-hidden="true">↗</span></span></button>
@@ -1193,6 +1194,10 @@ let invalidDailyLink = entryUrl.searchParams.has('daily') && !linkedDaily;
 let seedParam = entryUrl.searchParams.has('daily')
   ? undefined
   : entryUrl.searchParams.get('seed')?.slice(0, 40);
+if (seedParam && isUnsupportedDailySeed(seedParam)) {
+  seedParam = undefined;
+  invalidDailyLink = true;
+}
 let activeDaily = dailyFromSeed(game.seed);
 let selectedStartingGun: StartingGun =
   seedParam &&
@@ -1359,13 +1364,24 @@ function updateTitle() {
     ? 'Start a fresh random run'
     : `Today's shared challenge · ${STARTING_GUNS[dailyStartingGun(todayDaily().seed) ?? 'pistol'].name} · resets at midnight UTC`;
   $('continue').hidden = !checkpoint;
+  $('play').classList.toggle('secondary-play', !!checkpoint);
   $('practice').hidden =
     encounters.length === 0 &&
     !loadShaftProfile(read(SHAFT_PROFILE_KEY)).unlocks.length &&
     !loadRecoilProfile(read(RECOIL_TRIALS_KEY)).clears.length &&
     !weaponUnlocks().cleared;
-  $('continue').textContent =
-    checkpoint && dailyFromSeed(checkpoint.seed) ? 'Continue daily' : 'Continue';
+  if (checkpoint) {
+    $('continue').textContent = 'Continue Campaign';
+    const detail = document.createElement('small');
+    detail.textContent = roomSummary(checkpoint);
+    $('continue').append(detail);
+  }
+  $('continue-daily').hidden = !dailyCheckpoint || unavailableDailySave;
+  if (dailyCheckpoint) {
+    const date = dailyCheckpoint.seed.slice(-10);
+    $('continue-daily').textContent = 'Continue Daily · ' + date.slice(5);
+    $('continue-daily').title = date + ' · ' + roomSummary(dailyCheckpoint);
+  }
   $('title-hint').textContent = linkedRunTest
     ? linkedRunTest.seed.startsWith('SCRAPPER-')
       ? 'Watch the second wave. Shoot the held crate. R to retry.'
@@ -2418,7 +2434,49 @@ function updateMusic(active = pageActive && document.hasFocus() && !document.hid
     soundingGame.torch.heat,
   );
 }
-function start(
+function roomSummary(save: Checkpoint) {
+  return (save.overtime ? 'Overtime · ' : '') + 'Room ' + (save.stage + 1) + ' · ' +
+    STARTING_GUNS[save.startingGun ?? 'pistol'].name + ' · ' + Math.ceil(save.hp) + ' HP';
+}
+
+// A separate top-layer dialog keeps the underlying draft, seed and focus intact on cancel.
+const replaceDialog = document.createElement('dialog');
+replaceDialog.className = 'replace-attempt';
+replaceDialog.setAttribute('aria-labelledby','replace-title');
+replaceDialog.setAttribute('aria-describedby','replace-detail');
+replaceDialog.innerHTML = '<h2 id="replace-title"></h2><p id="replace-detail"></p><div class="actions"><button class="primary" id="keep-attempt" autofocus>Keep run</button><button class="quiet" id="replace-attempt">Replace run</button></div>';
+document.body.append(replaceDialog);
+$('keep-attempt').onclick = () => replaceDialog.close();
+function confirmAttempt(mode: string, detail: string, replace: () => void) {
+  if (replaceDialog.open) return;
+  clearInput();
+  $('replace-title').textContent = 'Replace your ' + mode + ' run?';
+  $('replace-detail').textContent = detail + '. Starting over will erase this attempt. Your other modes and unlocks are safe.';
+  $('replace-attempt').onclick = () => {
+    if (!replaceDialog.open) return;
+    replaceDialog.close();
+    replace();
+  };
+  replaceDialog.showModal();
+  $('keep-attempt').focus();
+}
+function start(...args: Parameters<typeof launchRun>) {
+  const [save,retry,seedOverride] = args;
+  // Private rematches, ranges and practice never consume a persistent slot.
+  if (!save && !(retry && (game.quickShift.state || game.testRun || game.practice ||
+    game.workshop.active || game.maintenance.trial || game.gauntlet.state || game.recoil.practice))) {
+    const seed = retry ? game.seed : seedOverride ?? linkedDaily?.seed ?? seedParam ?? '';
+    const daily = !!dailyFromSeed(seed);
+    const existing = daily ? dailyCheckpoint : checkpoint;
+    if (existing) {
+      confirmAttempt(daily ? 'Daily' : 'Campaign',
+        (daily ? existing.seed.slice(-10) + ' · ' : '') + roomSummary(existing), () => launchRun(...args));
+      return;
+    }
+  }
+  launchRun(...args);
+}
+function launchRun(
   save?: Checkpoint,
   retry = false,
   seedOverride?: string,
@@ -2531,13 +2589,15 @@ function start(
   // Daily has its own fixed challenge; Campaign suggestions can require absent
   // hunts, licensed fittings or another mode, so keep its goal card out of Daily.
   if (activeDaily) activeGoalRun = null;
-  write(GOAL_RUN_KEY, activeGoalRun);
-  if (!save) write(RUN_REWARDS_KEY, { version: 1, seed, ids: [] });
+  if (!activeDaily) write(GOAL_RUN_KEY, activeGoalRun);
+  if (!save) write(rewardKey(seed), { version: 1, seed, ids: [] });
   write(WEAPON_UNLOCKS_KEY, { ...weaponUnlocks(), started: true });
   if (!activeDaily) selectedStartingGun = save ? (save.startingGun ?? 'pistol') : startingGun;
   linkedDaily = activeDaily;
+  linkedQuick = null;
+  linkedQuickFixture = null;
   invalidDailyLink = false;
-  unavailableDailySave = false;
+  if (activeDaily) unavailableDailySave = false;
   if (activeDaily) {
     seedParam = undefined;
     history.replaceState(null, '', dailyLink(activeDaily, location.href));
@@ -2551,6 +2611,9 @@ function start(
     url.searchParams.delete('build');
     url.searchParams.delete('daily');
     url.searchParams.delete('dv');
+    url.searchParams.delete('quick');
+    url.searchParams.delete('qv');
+    url.searchParams.delete('gun');
     if (seedParam !== seed) {
       seedParam = undefined;
       url.searchParams.delete('seed');
@@ -3126,9 +3189,9 @@ function earnRunRewards(ids: readonly string[]) {
     progress.blocked
   )
     return;
-  const before = read(RUN_REWARDS_KEY);
+  const before = read(rewardKey(game.seed));
   const next = addRunRewards(before, game.seed, ids);
-  if (JSON.stringify(before) !== JSON.stringify(next)) write(RUN_REWARDS_KEY, next);
+  if (JSON.stringify(before) !== JSON.stringify(next)) write(rewardKey(game.seed), next);
 }
 function unlockStartingGun(gun: 'shotgun' | 'nailgun') {
   const before = weaponUnlocks();
@@ -3189,6 +3252,15 @@ function openQuickShiftSetup(preview = false) {
   showDialog(invalidQuickLink && !preview ? 'quick-invalid' : 'quick-setup');
 }
 function startQuickShift(challenge: QuickShiftChallenge, gun: StartingGun, preview = false) {
+  if (!preview && quickCheckpoint) {
+    const q = quickCheckpoint.state;
+    confirmAttempt('Quick Shift', 'Room ' + (q.round + 1) + ' · ' + STARTING_GUNS[q.gun].name +
+      ' · ' + Math.ceil(q.hp) + ' HP', () => launchQuickShift(challenge, gun, false));
+    return;
+  }
+  launchQuickShift(challenge, gun, preview);
+}
+function launchQuickShift(challenge: QuickShiftChallenge, gun: StartingGun, preview: boolean) {
   if (!preview) progress.checkExternal();
   if (progress.restoring || (!preview && progress.blocked)) {
     openProgress();
@@ -3488,6 +3560,15 @@ function startLinkedBuildBench() {
 }
 function menu() {
   persistQuickShift();
+  if (activeDaily || (game.quickShift.state && !game.quickShift.state.preview)) {
+    // Shared links launch challenges. Leaving a challenge restores the normal mode picker.
+    linkedDaily = null;
+    linkedQuick = null;
+    seedParam = undefined;
+    const url = new URL(location.href);
+    url.search = '';
+    history.replaceState(null, '', url);
+  }
   firstSession.stop();
   closeDialog();
   game.setMode('title');
@@ -3865,8 +3946,11 @@ game.onCheckpoint = (s) => {
     }
     updateArchive([...(s.reward?.offers ?? []), ...s.mods].map((id) => 'mod:' + id));
   }
-  checkpoint = s;
-  write(CHECKPOINT_KEY, s);
+  // A death or victory sends null. Route it by the active game, never the last title selection.
+  const slot = attemptKey(game.seed);
+  if (slot === DAILY_CHECKPOINT_KEY) dailyCheckpoint = s;
+  else checkpoint = s;
+  write(slot, s);
 };
 game.onSound = (kind, origin) => sound.play(kind, origin);
 game.onCampaignClear = (score) => {
@@ -4379,6 +4463,7 @@ function showDialog(kind: string) {
     buildMenu = quickShiftPlayMenu(content, {
       campaign: startFreshCampaign,
       quickShift: () => openQuickShiftSetup(false),
+      ...(quickCheckpoint ? { resumeQuick: continueQuickShift, quickRoom: quickCheckpoint.state.round + 1 } : {}),
       meleeDrills: () => openMeleeArmory('play-mode'),
       back: closeDialog,
     });
@@ -5426,7 +5511,7 @@ function showDialog(kind: string) {
   } else if (kind === 'upgrade' && game.hunts.rewarding) {
     const hunt = game.hunts.state!.kind,
       info = HUNTS[hunt],
-      ledger = loadRunRewards(read(RUN_REWARDS_KEY)),
+      ledger = loadRunRewards(read(rewardKey(game.seed))),
       earned =
         runCommendations.includes(info.commendation) ||
         (ledger?.seed === game.seed &&
@@ -5972,7 +6057,7 @@ function showDialog(kind: string) {
       (activeDaily
         ? '<div id="share-fallback" class="share-fallback" hidden><label for="challenge-link">Copy this link</label><input id="challenge-link" class="share-link" readonly spellcheck="false" /></div><span id="share-status" class="sr-only" role="status"></span>'
         : '');
-    const ledger = loadRunRewards(read(RUN_REWARDS_KEY));
+    const ledger = loadRunRewards(read(rewardKey(game.seed)));
     const rewards =
       game.testRun?.seed === 'GOAL-RUN-LOSS'
         ? ['gun:carbine']
@@ -6559,6 +6644,12 @@ function pollController(now: number) {
   }
   if (sample.activity) useInputDevice('controller');
   if (inputDevice !== 'controller') return null;
+  if (replaceDialog.open) {
+    if (sample.back || sample.pause) replaceDialog.close();
+    else if (sample.navigation) navigateControllerMenu(replaceDialog, sample.navigation);
+    else if (sample.confirm) confirmControllerMenu(replaceDialog);
+    return null;
+  }
   if (motionPracticeView) {
     if (sample.back) backFromMotionPractice();
     else if (sample.pause) motionPracticeView.toggle();
@@ -6792,6 +6883,9 @@ $('daily').onclick = () => {
 $('continue').onclick = () => {
   if (checkpoint) start(checkpoint);
 };
+$('continue-daily').onclick = () => {
+  if (dailyCheckpoint && !unavailableDailySave) start(dailyCheckpoint);
+};
 $('settings').onclick = () => showDialog('settings');
 $('whats-new').onclick = () => openMeleeArmory('title');
 $('next-goal').onclick = () => {
@@ -6981,6 +7075,10 @@ function cancelDialog() {
   resume();
 }
 window.addEventListener('keydown', (e) => {
+  if (replaceDialog.open) {
+    if (e.repeat && ['Enter','Space'].includes(e.code)) e.preventDefault();
+    return;
+  }
   if (motionPracticeView) {
     useInputDevice('pointer');
     motionPracticeView.keyDown(e);

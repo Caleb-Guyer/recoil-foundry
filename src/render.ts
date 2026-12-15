@@ -10,7 +10,11 @@ import { drawShiftUpgrades } from './shift-upgrades-art.ts';
 import { drawExperimentalWeapons, drawExperimentalWeaponHud } from './experimental-weapons-art.ts';
 import { drawShiftFusions } from './shift-fusions-art.ts';
 import { drawShiftRoute } from './shift-route-art.ts';
-import { drawBossRemaster, drawBossRemasterWarnings } from './boss-remaster-art.ts';
+import {
+  drawBossRemaster,
+  drawBossRemasterWarnings,
+  drawEncounterBossCasing,
+} from './boss-remaster-art.ts';
 import {
   advanceCombatCamera,
   cameraBaseScale,
@@ -242,7 +246,8 @@ export class Renderer {
   drawEnemies(portrait = false) {
     const c = this.ctx,
       g = this.game;
-    for (const e of [...g.enemies, ...g.areaEvents.allies]) {
+    const enemies = [...g.enemies, ...g.areaEvents.allies];
+    for (const e of enemies) {
       if (!portrait && g.finale.cinema?.active && g.finale.owns(e)) continue;
       if (e.patrol) {
         drawPatrolMachine(c, g, e, portrait, this.reduced);
@@ -632,6 +637,11 @@ export class Renderer {
         c.fillRect(-w / 2, y, (w * e.hp) / e.maxHp, 3);
       }
       c.restore();
+    }
+    // The active encounter paints its own moving casing and wreck in the world pass.
+    for (const e of enemies) {
+      if (isBoss(e.kind) && (portrait || !g.bossRemaster.owns(e)))
+        drawEncounterBossCasing(c, e, this.reduced);
     }
   }
   drawEnemyTells() {

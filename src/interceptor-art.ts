@@ -1,4 +1,5 @@
 import { drawFinalHull } from './final-transformation-art.ts';
+import { drawReclaimerChassis } from './finale-cinema-art.ts';
 import type { Enemy, Game } from './game.ts';
 import { interceptorLock } from './interceptor.ts';
 import { clamp } from './rules.ts';
@@ -22,23 +23,13 @@ export function drawInterceptor(c: CanvasRenderingContext2D, g: Game, e: Enemy, 
   c.translate(p.x, p.y);
   c.save();
   c.rotate(reduced ? 0 : clamp(e.body.velocity.x * 0.02, -0.2, 0.2));
-  // A compact rival silhouette: two boots, a narrow visor, and split armor.
-  c.fillStyle = '#54605b';
-  c.fillRect(-22, 18, 15, 14);
-  c.fillRect(7, 18, 15, 14);
-  c.fillStyle = e.flash > 0 ? '#ffe3b6' : '#3c3431';
-  c.strokeStyle = '#bd9d80';
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(-27, -22);
-  c.lineTo(-17, -32);
-  c.lineTo(17, -32);
-  c.lineTo(27, -22);
-  c.lineTo(27, 21);
-  c.lineTo(-27, 21);
-  c.closePath();
-  c.fill();
-  c.stroke();
+  // Fit the cinematic first form to this encounter's compact 56 × 64 hull.
+  // Its selected weapon, muzzle and attack tells still use the native aim pivot.
+  c.save();
+  c.scale(0.69, 0.79);
+  c.translate(0, -6);
+  drawReclaimerChassis(c, 1, 1, e.flash > 0 && !reduced);
+  c.restore();
   if (rig.finale) {
     c.strokeStyle = ['#d3b188', '#eea767', '#f08368'][e.phase];
     c.lineWidth = 2;
@@ -49,18 +40,9 @@ export function drawInterceptor(c: CanvasRenderingContext2D, g: Game, e: Enemy, 
       for (let n = 0; n <= e.phase; n++) c.fillRect(x - 2, -13 + n * 8, 4, 4);
     }
   }
-  c.fillStyle = '#18262a';
-  c.fillRect(-21, -22, 42, 10);
-  c.fillStyle = '#f0b47f';
-  c.fillRect(e.aim.x > 0 ? 7 : -18, -20, 11, 3);
-  c.fillStyle = open ? '#f6d49b' : '#796451';
-  c.fillRect(-8, -3, 16, 19);
-  for (const side of [-1, 1]) {
-    c.fillStyle = e.flash > 0 ? '#fff0cd' : '#8f8170';
-    c.fillRect(side < 0 ? -25 - (open ? 7 : 0) : 3 + (open ? 7 : 0), -5, 22, 23);
-    c.fillStyle = '#4a4d45';
-    for (let y = 1; y < 20; y += 6)
-      c.fillRect(side < 0 ? -23 - (open ? 7 : 0) : 5 + (open ? 7 : 0), y, 18, 2);
+  if (open) {
+    c.fillStyle = '#f6d49b';
+    c.fillRect(-7, 2, 14, 6);
   }
   for (let i = 0; i < 3; i++) {
     c.fillStyle = i <= e.phase ? '#e6bb88' : '#645b50';

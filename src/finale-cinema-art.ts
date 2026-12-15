@@ -167,19 +167,12 @@ function pilot(
   c.restore();
 }
 
-function firstHull(
+export function drawReclaimerChassis(
   c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  time: number,
-  aim: number,
   powered: number,
   build = 1,
   flash = false,
-  broken = false,
 ) {
-  c.save();
-  c.translate(x, y);
   const spread = (1 - ease(build)) * 90;
   for (const side of [-1, 1]) {
     c.save();
@@ -214,6 +207,23 @@ function firstHull(
   if (powered) bloom(c, 0, -8, 45, powered * 0.24);
   polygon(c, [-20, 3, 20, 3, 15, 23, -15, 23], '#17262d', '#4c5c61', 1);
   line(c, [-10, 9, 0, 19, 11, 8], powered ? '#d2674d' : '#4d5958', 2);
+  rivets(c, [-24, -25, 23, -21, -21, 20, 21, 20]);
+}
+
+function firstHull(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  aim: number,
+  powered: number,
+  build = 1,
+  flash = false,
+  broken = false,
+) {
+  c.save();
+  c.translate(x, y);
+  drawReclaimerChassis(c, powered, build, flash);
   c.save();
   c.rotate(aim);
   c.fillStyle = '#15232a';
@@ -226,11 +236,10 @@ function firstHull(
   c.fillRect(61, -5, 6, 10);
   c.restore();
   if (broken) line(c, [-23, -27, -9, -5, -18, 5, 4, 23], '#090f13', 4);
-  rivets(c, [-24, -25, 23, -21, -21, 20, 21, 20]);
   c.restore();
 }
 
-function siegeHull(
+export function siegeHull(
   c: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -300,7 +309,7 @@ function siegeHull(
   c.restore();
 }
 
-function ruptureHull(
+export function ruptureHull(
   c: CanvasRenderingContext2D,
   x: number,
   y: number,

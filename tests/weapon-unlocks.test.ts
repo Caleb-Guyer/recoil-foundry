@@ -137,6 +137,8 @@ test('all machine photographs can use the production enemy renderer, including v
     get: (_t, prop) =>
       prop === 'measureText'
         ? () => ({ width: 1 })
+        : prop === 'createRadialGradient' || prop === 'createLinearGradient'
+          ? () => ({ addColorStop() { commands++; } })
         : () => {
             commands++;
           },

@@ -2,6 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Keep recovery independent of the game bundle and its imports.
+      (() => {
+        const recover = () => {
+          const panel = document.getElementById('boot-retry');
+          if (!panel) return;
+          document.getElementById('boot-status').textContent =
+            'The Foundry has not started. Check your connection and try again.';
+          panel.hidden = false;
+          panel.querySelector('button').onclick = () => location.reload();
+        };
+        window.addEventListener('error', (event) => {
+          if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) {
+            if (document.readyState === 'loading')
+              document.addEventListener('DOMContentLoaded', recover, { once: true });
+            else recover();
+          }
+        }, true);
+        setTimeout(recover, 15000);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a1118" />
     <meta
@@ -59,7 +80,11 @@
         "
       >
         <strong style="letter-spacing: 0.18em">RECOIL FOUNDRY</strong
-        ><span>Loading the Foundry…</span><noscript>Enable JavaScript to play.</noscript>
+        ><span id="boot-status">Loading the Foundry…</span><noscript>Enable JavaScript to play.</noscript>
+        <div id="boot-retry" hidden>
+          <button type="button" style="padding: 12px 24px; cursor: pointer">Reload</button>
+          <a href="https://github.com/Caleb-Guyer/recoil-foundry/issues" target="_blank" rel="noopener noreferrer" style="color: #e1b986; margin-left: 16px">Get help</a>
+        </div>
       </main>
     </div>
     <script type="module" src="/src/main.ts"></script>

@@ -1,120 +1,41 @@
 import type { Game, Enemy } from './game.ts';
 import { clamp } from './rules.ts';
 import { FINAL_FORMS, FINAL_WARNING } from './final-transformation.ts';
-import { drawFinaleCinemaHud } from './finale-cinema-art.ts';
+import { drawFinaleCinemaHud, ruptureHull, siegeHull } from './finale-cinema-art.ts';
+import { CINEMA_HULL_SIZES } from './finale-director.ts';
+import { ENEMY_STATS } from './enemies.ts';
 import { drawReclaimerArsenal } from './reclaimer-arsenal-art.ts';
 
 const COLORS = ['#d1b28b', '#f2b26e', '#a6e9e1'];
 export function drawFinalHull(c: CanvasRenderingContext2D, g: Game, e: Enemy, reduced: boolean) {
-  const f = g.finale,
-    phase = e.phase,
-    open = e.state === 'recover',
-    p = e.body.position;
+  const f = g.finale;
+  const phase = e.phase;
+  const aim = Math.atan2(e.aim.y, e.aim.x);
+  const assembly = f.state === 'transform' ? clamp(f.clock / 1.1, 0, 1) : 1;
+  const flash = e.flash > 0 && !reduced;
   c.save();
-  c.translate(p.x, p.y);
-  const assembling =
-    f.state === 'intro'
-      ? clamp(f.clock / 1.6, 0, 1)
-      : f.state === 'transform'
-        ? clamp(f.clock / 1.1, 0, 1)
-        : 1;
-  const spread = (phase === 2 ? 74 : 54) * assembling;
-  c.strokeStyle = '#677d7b';
-  c.lineWidth = 6;
-  for (const side of [-1, 1]) {
+  c.translate(e.body.position.x, e.body.position.y);
+  // The earlier transforming arena has a smaller physical core in each phase.
+  c.save();
+  const [width, height] = CINEMA_HULL_SIZES[phase === 2 ? 2 : 1];
+  c.scale(
+    (ENEMY_STATS.interceptor.w * f.hullScale) / width,
+    (ENEMY_STATS.interceptor.h * f.hullScale) / height,
+  );
+  if (phase === 2) ruptureHull(c, 0, 0, g.time, aim, reduced, flash, false, 0.72 + 0.28 * assembly);
+  else siegeHull(c, 0, 0, g.time, aim, flash, false, assembly);
+  c.restore();
+  if (e.state === 'recover') {
+    c.fillStyle = '#f9f3c8';
     c.beginPath();
-    c.moveTo(side * 12, -10);
-    c.lineTo(side * spread * assembling, -36);
-    c.lineTo(side * (spread + 12) * assembling, 6);
-    c.stroke();
-    c.fillStyle = e.flash > 0 ? '#ffe1b1' : '#394c4f';
-    c.strokeStyle = COLORS[phase];
-    c.lineWidth = 1.5;
-    c.fillRect(side * spread - 17, -54, 34, 50);
-    c.strokeRect(side * spread - 17, -54, 34, 50);
-    for (let n = 0; n < 3; n++) {
-      c.fillStyle = COLORS[phase];
-      c.fillRect(side * spread - 11 + n * 9, -49, 4, 17);
-    }
-    c.fillStyle = '#14272c';
-    c.fillRect(side * spread - 11, -10, 22, 10);
-    if (phase === 2) {
-      c.save();
-      c.rotate(side * (reduced ? 0.25 : 0.22 + Math.sin(g.time * 1.8) * 0.035));
-      c.strokeStyle = '#79adae';
-      c.lineWidth = 4;
-      c.beginPath();
-      c.moveTo(side * 14, 8);
-      c.lineTo(side * 67, 47);
-      c.stroke();
-      c.fillStyle = '#3e5457';
-      c.fillRect(side * 67 - 14, 31, 28, 36);
-      c.fillStyle = COLORS[2];
-      c.fillRect(side * 67 - 10, 35, 20, 3);
-      c.restore();
-    } else {
-      c.fillStyle = '#556263';
-      c.fillRect(side * 16 - 8, 22, 16, 27);
-      c.fillStyle = '#bba186';
-      c.fillRect(side * 18 - 14, 46, 28, 8);
-    }
+    c.arc(0, 7, phase === 2 ? 11 : 6, 0, Math.PI * 2);
+    c.fill();
   }
-  c.fillStyle = e.flash > 0 ? '#fce8bf' : '#283c41';
-  c.strokeStyle = COLORS[phase];
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(-26, -33);
-  c.lineTo(26, -33);
-  c.lineTo(35, 1);
-  c.lineTo(phase === 2 ? 16 : 29, 34);
-  c.lineTo(phase === 2 ? -16 : -29, 34);
-  c.lineTo(-35, 1);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  const aperture = phase === 2 ? 19 : 11;
-  c.fillStyle = '#112328';
-  c.fillRect(-21, -25, 42, 9);
-  c.fillStyle = COLORS[phase];
-  c.fillRect(-14, -22, 28, 3);
-  c.beginPath();
-  c.arc(0, 7, aperture, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = open ? '#f9f3c8' : '#21434a';
-  c.beginPath();
-  c.arc(0, 7, aperture - 5, 0, Math.PI * 2);
-  c.fill();
-  if (phase === 2) {
-    c.strokeStyle = '#b8f5e6';
-    c.lineWidth = 3;
-    for (let n = 0; n < 3; n++) {
-      const a = (n * Math.PI * 2) / 3 + (reduced ? 0 : g.time * 0.4);
-      c.beginPath();
-      c.arc(0, 7, 29, a, a + 0.8);
-      c.stroke();
-    }
-  }
-  for (const side of [-1, 1]) {
-    c.fillStyle = '#89918a';
-    c.fillRect(side < 0 ? -36 - (open ? 7 : 0) : 12 + (open ? 7 : 0), -6, 24, 26);
-    c.fillStyle = '#344c4f';
-    c.fillRect(side < 0 ? -32 - (open ? 7 : 0) : 16 + (open ? 7 : 0), -2, 16, 17);
-  }
-  c.save();
-  c.rotate(Math.atan2(e.aim.y, e.aim.x));
-  c.fillStyle = '#364e52';
-  c.fillRect(17, -10, 47, 20);
-  c.fillStyle = '#b5c3b7';
-  c.fillRect(23, -9, 31, 4);
-  c.fillStyle = COLORS[phase];
-  c.fillRect(57, -13, 8, 26);
-  c.fillStyle = '#0c2028';
-  c.fillRect(62, -6, 8, 12);
   if (e.interceptor!.muzzle > 0) {
+    c.rotate(aim);
     c.fillStyle = '#fff2c6';
     c.fillRect(70, -3, reduced ? 10 : 28, 6);
   }
-  c.restore();
   c.restore();
 }
 

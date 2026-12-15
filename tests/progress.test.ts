@@ -5,6 +5,11 @@ import {
   ProgressStore,
   PROGRESS_KEY,
   CHECKPOINT_KEY,
+  DAILY_CHECKPOINT_KEY,
+  DAILY_REWARDS_KEY,
+  attemptKey,
+  rewardKey,
+  progressSummary,
   parseProgressBackup,
   validateProgress,
   BACKUP_LIMIT,
@@ -57,6 +62,76 @@ function setup() {
   const disk = new MemoryStorage();
   return { disk, store: new ProgressStore(() => disk) };
 }
+
+test('legacy Daily slot and rewards migrate once without claiming the Campaign slot', async () => {
+  const {disk,store} = setup();
+  const seed = 'RF-D93-2026-12-14';
+  const legacy = store.snapshot() as Record<string, unknown>;
+  delete legacy[DAILY_CHECKPOINT_KEY];
+  delete legacy[DAILY_REWARDS_KEY];
+  legacy[CHECKPOINT_KEY] = testCheckpoint(seed,0);
+  legacy['rf-run-rewards-v1'] = {version:1,seed,ids:['gun:katana']};
+  const raw = JSON.stringify({version:1,revision:'old',values:legacy});
+  disk.items.set(PROGRESS_KEY,raw);
+  const migrated = new ProgressStore(()=>disk);
+  assert.equal(migrated.state,'saved');
+  assert.equal(disk.items.get(PROGRESS_KEY),raw);
+  assert.equal(migrated.read(CHECKPOINT_KEY),null);
+  assert.deepEqual(migrated.read(DAILY_CHECKPOINT_KEY),legacy[CHECKPOINT_KEY]);
+  assert.deepEqual(migrated.read(DAILY_REWARDS_KEY),legacy['rf-run-rewards-v1']);
+  assert.equal(migrated.read('rf-run-rewards-v1'),null);
+  const campaign = testCheckpoint('RF-C111-COEXIST',7);
+  assert(await migrated.write(CHECKPOINT_KEY,campaign));
+  const again = new ProgressStore(()=>disk);
+  assert.deepEqual(again.read(CHECKPOINT_KEY),campaign);
+  assert.deepEqual(again.read(DAILY_CHECKPOINT_KEY),legacy[CHECKPOINT_KEY]);
+  const summary = progressSummary(again.snapshot());
+  assert.match(summary.run,/Campaign · Room 8.*Daily 2026-12-14/);
+  const backup = parseProgressBackup(again.backup('5.50.1'));
+  const other = setup().store;
+  assert(await other.restore(backup));
+  assert.deepEqual(other.snapshot(),again.snapshot());
+  assert(await other.write(attemptKey(seed),null));
+  assert.deepEqual(other.read(CHECKPOINT_KEY),campaign);
+  assert.equal(other.read(DAILY_CHECKPOINT_KEY),null);
+  assert(await other.undo());
+  assert.equal(other.read(CHECKPOINT_KEY),null);
+});
+
+test('mode ownership survives real game starts, UTC rollover, win/death clears and archived seeds', async () => {
+  const {disk,store} = setup();
+  const g = new Game();
+  g.onCheckpoint = s=>{void store.write(attemptKey(g.seed),s)};
+  g.start('RF-C111-PROTECT');
+  const campaign = store.read(CHECKPOINT_KEY);
+  assert(campaign);
+  for(const seed of ['RF-D93-2026-12-14','RF-D93-2026-12-15']){
+    g.start(seed);
+    assert.equal(rewardKey(seed),DAILY_REWARDS_KEY);
+    assert.equal(attemptKey(seed),DAILY_CHECKPOINT_KEY);
+    await store.settled();
+    const fresh = new ProgressStore(()=>disk);
+    assert.equal(loadCheckpoint(fresh.read(DAILY_CHECKPOINT_KEY))!.seed,seed);
+    assert.deepEqual(fresh.read(CHECKPOINT_KEY),campaign);
+  }
+  g.start('RF-C111-PROTECT',loadCheckpoint(campaign)!);
+  g.onCheckpoint(null);
+  await store.settled();
+  const fresh = new ProgressStore(()=>disk);
+  assert.equal(fresh.read(CHECKPOINT_KEY),null);
+  assert.equal(loadCheckpoint(fresh.read(DAILY_CHECKPOINT_KEY))!.seed,'RF-D93-2026-12-15');
+  assert.equal(attemptKey('RF-D77-2026-12-15'),DAILY_CHECKPOINT_KEY);
+  assert.equal(validateProgress({...fresh.snapshot(),[DAILY_CHECKPOINT_KEY]:campaign}),null);
+  assert.equal(validateProgress({...fresh.snapshot(),[CHECKPOINT_KEY]:fresh.read(DAILY_CHECKPOINT_KEY)}),null);
+});
+
+test('backup limit uses UTF-8 bytes and matches the visible 2 MB error',()=>{
+  const s = setup().store.backup('5.50.1');
+  const padded = s + ' '.repeat(BACKUP_LIMIT-new TextEncoder().encode(s).length);
+  assert.doesNotThrow(()=>parseProgressBackup(padded));
+  assert.throws(()=>parseProgressBackup(padded+' '),/maximum 2 MB/);
+  assert.throws(()=>parseProgressBackup(padded.slice(0,-1)+'é'),/maximum 2 MB/);
+});
 function wire(g: Game, store: ProgressStore) {
   g.onCheckpoint = (s) => {
     if (g.practice || g.testRun || g.workshop.active) return;

@@ -8,6 +8,8 @@ import { quickShiftInput, quickShiftBest, type QuickShiftRecord } from './quick-
 export interface QuickShiftPlayOptions {
   campaign(): void;
   quickShift(): void;
+  resumeQuick?(): void;
+  quickRoom?: number;
   meleeDrills?(): void;
   back(): void;
 }
@@ -17,14 +19,17 @@ export function quickShiftPlayMenu(root: HTMLElement, options: QuickShiftPlayOpt
     '<div class="quick-shift-mode-choices" role="group" aria-label="Run length">' +
     '<button class="quick-shift-mode" data-play-campaign><strong>Campaign</strong><span>Twenty rooms through the factory. Discover routes, earn unlocks and reach New Game+.</span></button>' +
     '<button class="quick-shift-mode" data-play-quick><strong>Quick Shift</strong><span>Build a gun through five rooms, a route choice, an optional job and a final fight.</span></button></div>' +
-    '<p class="quick-shift-note">Each mode keeps its own Continue slot.</p>' +
+    '<p class="quick-shift-note">Campaign, Daily and Quick Shift save separately. Continue restarts the current room.</p>' +
     '<div class="actions">' +
+    (options.resumeQuick ? '<button class="primary" data-resume-quick>Continue Quick Shift · Room ' + options.quickRoom + '</button>' : '') +
     (options.meleeDrills
       ? '<button class="quiet" data-play-melee>Melee weapon drills</button>'
       : '') +
     '<button class="quiet" data-play-back>Back</button></div>';
   root.querySelector<HTMLButtonElement>('[data-play-campaign]')!.onclick = options.campaign;
   root.querySelector<HTMLButtonElement>('[data-play-quick]')!.onclick = options.quickShift;
+  if (options.resumeQuick)
+    root.querySelector<HTMLButtonElement>('[data-resume-quick]')!.onclick = options.resumeQuick;
   if (options.meleeDrills)
     root.querySelector<HTMLButtonElement>('[data-play-melee]')!.onclick = options.meleeDrills;
   root.querySelector<HTMLButtonElement>('[data-play-back]')!.onclick = options.back;

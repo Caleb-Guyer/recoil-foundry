@@ -148,6 +148,31 @@ progress.low::-moz-progress-bar {
 .title-content {
   width: min(600px, 100%);
 }
+.resume-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#continue small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+#play.secondary-play {
+  color: var(--ink);
+  background: #22312f;
+  border: 1px solid #61736e;
+  min-width: 104px;
+}
+#play.secondary-play:hover { background: #354843; }
+dialog.replace-attempt {
+  width: min(500px, calc(100% - 32px));
+}
+.replace-attempt h2 { font-size: clamp(24px, 4vw, 32px); margin-bottom: 12px; }
+.replace-attempt p { line-height: 1.55; color: #d4dcd8; }
+#replace-attempt { color: #ffc098; }
 .next-goal {
   display: flex;
   align-items: center;
@@ -406,6 +431,7 @@ dialog.update-dialog {
   font-size: 14px;
 }
 h1 {
+  pointer-events: none;
   margin: 0 0 44px;
   font-weight: 900;
   line-height: 0.87;
