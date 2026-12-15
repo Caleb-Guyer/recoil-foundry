@@ -28,6 +28,25 @@ import {
 
 const attempt = { stage: 8, overtime: false, security: 0 as const };
 
+test('a Standard run skips automatic Security suggestions while preserving pinned and continued goals', () => {
+  const p = goalPreviewProgress('security');
+  const goal = nextGoal(p);
+  assert.match(goal.id, /^security:/);
+  const automatic = beginGoalRun('fresh', p, undefined, false, undefined, 0);
+  assert(!automatic?.id.startsWith('security:'));
+  assert.notEqual(automatic?.id, 'commendation:redline');
+  const pinned = beginGoalRun(
+    'fresh',
+    p,
+    undefined,
+    false,
+    { version: 1, id: 'commendation:redline' },
+    0,
+  );
+  assert.equal(pinned?.id, 'commendation:redline');
+  assert.deepEqual(beginGoalRun('fresh', p, pinned, true, undefined, 0), pinned);
+});
+
 test('an attempt keeps its goal and baseline across Continue after earning it', () => {
   const p = goalPreviewProgress('tools');
   const run = beginGoalRun('same-run', p)!;

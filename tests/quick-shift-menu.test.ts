@@ -148,8 +148,8 @@ test('Play opens either mode through distinct actions without starting on render
   root.querySelector('[data-play-melee]')!.onclick!();
   assert.equal(menu.back(), true);
   assert.deepEqual(called, ['campaign', 'quick', 'melee', 'back']);
-  assert.match(root.innerHTML, /Twenty rooms/);
-  assert.match(root.innerHTML, /five rooms/);
+  assert.match(root.innerHTML, /Start here.*twenty rooms.*Reclaimer/);
+  assert.match(root.innerHTML, /Draft a build.*Five rooms.*boss/);
 });
 
 test('first-run setup hides weapon selection and starts with pistol despite a supplied earned gun', () => {

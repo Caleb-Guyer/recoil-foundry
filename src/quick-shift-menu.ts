@@ -17,11 +17,15 @@ export function quickShiftPlayMenu(root: HTMLElement, options: QuickShiftPlayOpt
   root.innerHTML =
     '<p class="eyebrow">PLAY</p><h2 id="dialog-title">Choose your shift.</h2>' +
     '<div class="quick-shift-mode-choices" role="group" aria-label="Run length">' +
-    '<button class="quick-shift-mode" data-play-campaign><strong>Campaign</strong><span>Twenty rooms through the factory. Discover routes, earn unlocks and reach New Game+.</span></button>' +
-    '<button class="quick-shift-mode" data-play-quick><strong>Quick Shift</strong><span>Build a gun through five rooms, a route choice, an optional job and a final fight.</span></button></div>' +
+    '<button class="quick-shift-mode" data-play-campaign><strong>Campaign</strong><small>Start here</small><span>Build your way through twenty rooms. Beat the Reclaimer. Get out.</span></button>' +
+    '<button class="quick-shift-mode" data-play-quick><strong>Quick Shift</strong><span>Draft a build right away. Five rooms, one route choice and a boss.</span></button></div>' +
     '<p class="quick-shift-note">Campaign, Daily and Quick Shift save separately. Continue restarts the current room.</p>' +
     '<div class="actions">' +
-    (options.resumeQuick ? '<button class="primary" data-resume-quick>Continue Quick Shift · Room ' + options.quickRoom + '</button>' : '') +
+    (options.resumeQuick
+      ? '<button class="primary" data-resume-quick>Continue Quick Shift · Room ' +
+        options.quickRoom +
+        '</button>'
+      : '') +
     (options.meleeDrills
       ? '<button class="quiet" data-play-melee>Melee weapon drills</button>'
       : '') +
@@ -73,7 +77,7 @@ export function quickShiftSetup(root: HTMLElement, options: QuickShiftSetupOptio
   root.innerHTML =
     '<p class="eyebrow">' +
     (options.preview ? 'ISOLATED TEST · ' : '') +
-    'QUICK SHIFT</p><h2 id="dialog-title">Five rooms. Build your gun.</h2>' +
+    'QUICK SHIFT</p><h2 id="dialog-title">Five rooms. Build your weapon.</h2>' +
     '<p class="quick-shift-intro">Start with an unmodified tool, draft your opening fittings, then earn more upgrades between rooms. Choose a route and an optional job before the final fight.</p>' +
     '<p class="quick-shift-standard">Standard upgrade pool' +
     (showWeapons

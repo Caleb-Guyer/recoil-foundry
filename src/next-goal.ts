@@ -7,10 +7,17 @@ import type { SecurityProfile } from './security.ts';
 import {
   unlockedStartingGuns,
   weaponChallengeStatus,
+  WEAPON_REQUIREMENTS,
   type WeaponUnlocks,
   type ToolLicense,
 } from './weapon-unlocks.ts';
-import { EXPERIMENTAL_GUN_IDS, STARTING_GUNS, type StartingGun } from './starting-guns.ts';
+import {
+  EXPERIMENTAL_GUN_IDS,
+  MELEE_IDS,
+  STARTING_GUNS,
+  toolAvailability,
+  type StartingGun,
+} from './starting-guns.ts';
 import { newCampaignSeed } from './run-seed.ts';
 
 export interface GoalProgress {
@@ -94,7 +101,15 @@ export function goalMeasure(id: string, p: GoalProgress) {
   return { current: Math.min(target, current), target, unit, complete: current >= target };
 }
 
-function selectGoal(p: GoalProgress, target?: string): NextGoal {
+export function nextCampaignGoal(p: GoalProgress, security: number, weapon?: StartingGun) {
+  return selectGoal(p, undefined, security, weapon);
+}
+function selectGoal(
+  p: GoalProgress,
+  target?: string,
+  security?: number,
+  weapon?: StartingGun,
+): NextGoal {
   const wants = (id: string, missing: boolean) => (target ? target === id : missing);
   if (wants('campaign', !p.weapons.cleared))
     return {
@@ -132,7 +147,7 @@ function selectGoal(p: GoalProgress, target?: string): NextGoal {
         unit: 'different hunts won',
       },
     };
-  if (wants('weapon:repeater', !guns.includes('repeater')))
+  if (security === undefined && wants('weapon:repeater', !guns.includes('repeater')))
     return {
       id: 'weapon:repeater',
       kind: 'weapon',
@@ -166,7 +181,7 @@ function selectGoal(p: GoalProgress, target?: string): NextGoal {
           : challenge.name + ' · ' + challenge.requirement,
       requirement: challenge.requirement,
       hint: challenge.hint + ' Your best attempt is saved; separate attempts never add together.',
-      reward: STARTING_GUNS[gun].name + ' starting gun.',
+      reward: STARTING_GUNS[gun].name + '. ' + toolAvailability(gun),
       progress: {
         current: challenge.current,
         target: challenge.target,
@@ -174,7 +189,22 @@ function selectGoal(p: GoalProgress, target?: string): NextGoal {
       },
     };
   }
+  for (const gun of MELEE_IDS) {
+    const required = gun === 'hammer' ? 'katana' : gun === 'spear' ? 'hammer' : undefined;
+    if (required && weapon && required !== weapon) continue;
+    if (!wants('weapon:' + gun, !guns.includes(gun))) continue;
+    return {
+      id: 'weapon:' + gun,
+      kind: 'weapon',
+      title: 'Unlock the ' + STARTING_GUNS[gun].name,
+      summary: WEAPON_REQUIREMENTS[gun],
+      requirement: WEAPON_REQUIREMENTS[gun],
+      hint: 'Try the free melee drills from the title. Practice does not grant a license.',
+      reward: STARTING_GUNS[gun].name + '. ' + toolAvailability(gun),
+    };
+  }
   for (const level of [1, 2, 3] as const) {
+    if (security !== undefined && level !== security) continue;
     const cleared =
       p.security.unlocked > level ||
       p.security.bests.some((b) => b.level === level) ||
@@ -220,6 +250,7 @@ function selectGoal(p: GoalProgress, target?: string): NextGoal {
   ).map((m) => m.id);
   const challenge = COMMENDATIONS.find(
     (c) =>
+      (security === undefined || (!('gauntlet' in c) && (c.id !== 'redline' || security === 3))) &&
       wants('commendation:' + c.id, !p.earned.includes(c.id)) &&
       commendationVisible(c.id, p.victories, p.earned, revealedMods, p.revealed),
   );
@@ -320,7 +351,7 @@ function selectGoal(p: GoalProgress, target?: string): NextGoal {
     title: 'Core goals complete',
     summary: 'Try a new build or chase a best time.',
     requirement:
-      'All nine weapons, three Security clears, fitting licenses and commendations earned. Every upgrade collected.',
+      'All twelve weapons, three Security clears, fitting licenses and commendations earned. Every upgrade collected.',
     hint: 'Return for a Daily run, try a different Gauntlet route or improve a Practice best. Factory stories and personal records are still yours to explore.',
   };
 }

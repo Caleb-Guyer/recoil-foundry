@@ -1,3 +1,4 @@
+import { climbHint, isMeleeWeapon } from './starting-guns.ts';
 import type { Game, Input } from './game.ts';
 import { DEFAULT_BINDINGS, bindingLabel, keyLabel, type Bindings } from './keyboard.ts';
 
@@ -37,11 +38,12 @@ export class FirstSessionGuide {
     this.jumped ||= !!input.jump && !g.grounded && g.player.velocity.y < -2;
     const emitted = g.shotCount > this.shots;
     this.fired ||= emitted;
+    const liftAim = (input.aim.y - g.player.position.y) * (g.startingGun === 'spear' ? -1 : 1);
     this.recoiled ||=
       emitted &&
       !g.grounded &&
-      input.aim.y > g.player.position.y + 60 &&
-      Math.abs(input.aim.x - g.player.position.x) < input.aim.y - g.player.position.y &&
+      liftAim > 60 &&
+      Math.abs(input.aim.x - g.player.position.x) < liftAim &&
       g.player.velocity.y < -3;
     this.hit ||= g.kills > this.kills;
     this.shots = g.shotCount;
@@ -86,14 +88,26 @@ export class FirstSessionGuide {
           : device === 'touch'
             ? 'Tap ↑ to jump.'
             : `${keyLabel(bindings.jump[0])} to jump.`,
-      fire:
-        device === 'controller'
+      fire: isMeleeWeapon(g.startingGun)
+        ? (device === 'controller'
+            ? 'RT / R2'
+            : device === 'touch'
+              ? 'Right side'
+              : 'Left click or ' + bindingLabel(bindings, 'fire')) +
+          (g.startingGun === 'spear'
+            ? ' · Hold, then release to lunge.'
+            : ' · Swing toward your aim.')
+        : device === 'controller'
           ? 'Right stick aims. Hold RT / R2 to fire.'
           : device === 'touch'
             ? 'Hold the right side to aim and fire.'
             : 'Aim with the mouse. Hold left click to fire.',
-      recoil: 'Jump, aim down, and fire to climb.',
-      target: 'Try your gun on a target.',
+      recoil: climbHint(
+        g.startingGun,
+        g.mods.includes('charge-lens'),
+        g.shiftMorphs.equipped === 'seeker-rack',
+      ),
+      target: 'Hit a practice target.',
       exit: 'Room clear. Follow the lit door to the right →',
       done: 'Ready when you are. Done returns to the menu.',
     };

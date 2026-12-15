@@ -32,6 +32,22 @@ function step(g: Game, guide: FirstSessionGuide, count: number, extra: Partial<I
   }
 }
 
+test('the spear climb cue follows an upward release, never an ordinary jump or downward attack', () => {
+  const g = new Game(),
+    guide = new FirstSessionGuide();
+  g.startWorkshop([], [], 'spear');
+  step(g, guide, 30);
+  guide.start(g, true);
+  step(g, guide, 30, { right: true });
+  const aim = { x: g.player.position.x, y: 0 };
+  step(g, guide, 18, { fire: true, aim });
+  step(g, guide, 1, { jump: true, fire: true, aim });
+  assert(!guide.recoiled);
+  assert.match(guide.message(g, 'controller'), /release to lunge/);
+  step(g, guide, 1, { aim, fire: false });
+  assert(guide.recoiled && guide.fired);
+});
+
 test('the harmless starting-gun warm-up teaches actual movement, jumping, shooting and recoil without granting progress', () => {
   const g = new Game(),
     guide = new FirstSessionGuide();

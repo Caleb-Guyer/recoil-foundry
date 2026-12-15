@@ -190,11 +190,7 @@ import {
   recordWeaponChallenge,
   WEAPON_REQUIREMENTS,
 } from './weapon-unlocks.ts';
-import {
-  loadRunRewards,
-  addRunRewards,
-  commendationRewards,
-} from './run-rewards.ts';
+import { loadRunRewards, addRunRewards, commendationRewards } from './run-rewards.ts';
 import { rewardCards, drawRewardImages } from './reward-cards.ts';
 import { modMark } from './upgrade-icons.ts';
 import './upgrade-preview.css';
@@ -358,6 +354,7 @@ import { grindshotTestFromUrl, interceptorGrindTestFromUrl } from './practice.ts
 import { finaleTestFromUrl } from './final-arsenal.ts';
 import './style.css';
 import './starting-gun.css';
+import './release-layout.css';
 import {
   COMMENDATIONS,
   COMMENDATIONS_KEY,
@@ -388,6 +385,7 @@ import {
   STARTING_GUNS,
   ALL_TOOLS,
   MELEE_IDS,
+  climbHint,
   dailyStartingGun,
   isMeleeWeapon,
   isStartingGun,
@@ -420,7 +418,15 @@ import {
 } from './controller-menu.ts';
 import { controllerPortalTarget } from './controller-target.ts';
 import { musicScene } from './music-score.ts';
-import { ProgressStore, PROGRESS_KEY, CHECKPOINT_KEY, DAILY_CHECKPOINT_KEY, attemptKey, rewardKey, mergeDailyRecords } from './progress.ts';
+import {
+  ProgressStore,
+  PROGRESS_KEY,
+  CHECKPOINT_KEY,
+  DAILY_CHECKPOINT_KEY,
+  attemptKey,
+  rewardKey,
+  mergeDailyRecords,
+} from './progress.ts';
 import { goalById, type GoalProgress } from './next-goal.ts';
 import {
   GOAL_RUN_KEY,
@@ -742,14 +748,17 @@ function backFromCredits() {
   showDialog(creditsParent);
   $('open-credits').focus();
 }
-let armoryParent: 'title' | 'play-mode' = 'title';
+let armoryParent: 'title' | 'play-mode' | 'result' = 'title';
 function openMeleeArmory(parent: typeof armoryParent) {
   armoryParent = parent;
   showDialog('update');
   $('drill-katana').focus({ preventScroll: true });
 }
 function backFromUpdate() {
-  if (armoryParent === 'play-mode') {
+  if (armoryParent === 'result') {
+    showDialog('result');
+    document.getElementById('result-drill')?.focus();
+  } else if (armoryParent === 'play-mode') {
     showDialog('play-mode');
     $('dialog-content').querySelector<HTMLButtonElement>('[data-play-melee]')?.focus();
   } else {
@@ -811,7 +820,7 @@ let motionReturnScroll = { modal: 0, panel: 0 };
 let motionFixtureActive = false;
 let selectedToolTrial: StartingGun = 'pistol';
 let toolTrialScene: 'range' | 'converted' = 'range';
-type ToolTrialParent = 'starting-gun' | 'goal-campaign' | 'update';
+type ToolTrialParent = 'starting-gun' | 'goal-campaign' | 'update' | 'result';
 let toolTrialParent: ToolTrialParent = 'starting-gun';
 let toolPickerPreview = false;
 let toolPickerSelection: StartingGun | null = null;
@@ -878,7 +887,7 @@ function loadUpgradeComparison(...args: ConstructorParameters<typeof UpgradePrev
       .load()
       .then(({ UpgradePreviewView }) => {
         if (!current() || !modal.open || !root.isConnected) return;
-        idle.textContent = 'Hover or focus a choice to compare your gun.';
+        idle.textContent = 'Hover or focus a choice to compare your weapon.';
         upgradePreview = new UpgradePreviewView(...args);
       })
       .catch(() => {
@@ -1363,6 +1372,18 @@ function updateTitle() {
   $('daily').title = linkedDaily
     ? 'Start a fresh random run'
     : `Today's shared challenge · ${STARTING_GUNS[dailyStartingGun(todayDaily().seed) ?? 'pistol'].name} · resets at midnight UTC`;
+  if (!linkedDaily) {
+    const today = todayDaily();
+    const best = loadDailyBests(read(DAILY_BESTS_KEY))[today.seed];
+    $('daily').textContent =
+      'Daily · ' + today.date.slice(5) + (best ? ' · ' + formatDailyTime(best) : '');
+    $('daily').title +=
+      ' · ' +
+      (best ? 'Local best ' + formatDailyTime(best) : 'No local clear yet') +
+      '. Saved challenges keep their original date.';
+    $('daily').setAttribute('aria-label', $('daily').textContent + '. ' + $('daily').title);
+  } else $('daily').removeAttribute('aria-label');
+  $('workshop').title = 'Sandbox for collected fittings. Your runs stay saved.';
   $('continue').hidden = !checkpoint;
   $('play').classList.toggle('secondary-play', !!checkpoint);
   $('practice').hidden =
@@ -1402,7 +1423,9 @@ function updateTitle() {
           ? 'Challenge link unavailable. Start a fresh run.'
           : unavailableDailySave
             ? 'Saved daily unavailable. Start a new daily.'
-            : 'Shoot down. Go up.';
+            : checkpoint
+              ? 'Continue restarts the current room.'
+              : 'Shoot down. Go up.';
   if (linkedRunTest?.seed.startsWith('UPGRADES-'))
     $('title-hint').textContent = 'Choose a build. Try its follow-up. R to retry.';
   if (linkedRunTest && /^RF-C9[567]-F-/.test(linkedRunTest.seed)) {
@@ -2125,9 +2148,10 @@ function insertGoalResult() {
   const content = $('dialog-content');
   const summary = runGoalSummary(true);
   const anchor = content.querySelector('.run-rewards, .actions');
+  const afterControls = !!anchor?.classList.contains('actions');
   if (summary && anchor)
     anchor.insertAdjacentHTML(
-      'beforebegin',
+      afterControls ? 'afterend' : 'beforebegin',
       goalRunMarkup(summary, true, progress.state === 'saved', activeGoalScope === 'preview'),
     );
 }
@@ -2435,23 +2459,33 @@ function updateMusic(active = pageActive && document.hasFocus() && !document.hid
   );
 }
 function roomSummary(save: Checkpoint) {
-  return (save.overtime ? 'Overtime · ' : '') + 'Room ' + (save.stage + 1) + ' · ' +
-    STARTING_GUNS[save.startingGun ?? 'pistol'].name + ' · ' + Math.ceil(save.hp) + ' HP';
+  return (
+    (save.overtime ? 'Overtime · ' : '') +
+    'Room ' +
+    (save.stage + 1) +
+    ' · ' +
+    STARTING_GUNS[save.startingGun ?? 'pistol'].name +
+    ' · ' +
+    Math.ceil(save.hp) +
+    ' HP'
+  );
 }
 
 // A separate top-layer dialog keeps the underlying draft, seed and focus intact on cancel.
 const replaceDialog = document.createElement('dialog');
 replaceDialog.className = 'replace-attempt';
-replaceDialog.setAttribute('aria-labelledby','replace-title');
-replaceDialog.setAttribute('aria-describedby','replace-detail');
-replaceDialog.innerHTML = '<h2 id="replace-title"></h2><p id="replace-detail"></p><div class="actions"><button class="primary" id="keep-attempt" autofocus>Keep run</button><button class="quiet" id="replace-attempt">Replace run</button></div>';
+replaceDialog.setAttribute('aria-labelledby', 'replace-title');
+replaceDialog.setAttribute('aria-describedby', 'replace-detail');
+replaceDialog.innerHTML =
+  '<h2 id="replace-title"></h2><p id="replace-detail"></p><div class="actions"><button class="primary" id="keep-attempt" autofocus>Keep run</button><button class="quiet" id="replace-attempt">Replace run</button></div>';
 document.body.append(replaceDialog);
 $('keep-attempt').onclick = () => replaceDialog.close();
 function confirmAttempt(mode: string, detail: string, replace: () => void) {
   if (replaceDialog.open) return;
   clearInput();
   $('replace-title').textContent = 'Replace your ' + mode + ' run?';
-  $('replace-detail').textContent = detail + '. Starting over will erase this attempt. Your other modes and unlocks are safe.';
+  $('replace-detail').textContent =
+    detail + '. Starting over will erase this attempt. Your other modes and unlocks are safe.';
   $('replace-attempt').onclick = () => {
     if (!replaceDialog.open) return;
     replaceDialog.close();
@@ -2461,16 +2495,30 @@ function confirmAttempt(mode: string, detail: string, replace: () => void) {
   $('keep-attempt').focus();
 }
 function start(...args: Parameters<typeof launchRun>) {
-  const [save,retry,seedOverride] = args;
+  const [save, retry, seedOverride] = args;
   // Private rematches, ranges and practice never consume a persistent slot.
-  if (!save && !(retry && (game.quickShift.state || game.testRun || game.practice ||
-    game.workshop.active || game.maintenance.trial || game.gauntlet.state || game.recoil.practice))) {
-    const seed = retry ? game.seed : seedOverride ?? linkedDaily?.seed ?? seedParam ?? '';
+  if (
+    !save &&
+    !(
+      retry &&
+      (game.quickShift.state ||
+        game.testRun ||
+        game.practice ||
+        game.workshop.active ||
+        game.maintenance.trial ||
+        game.gauntlet.state ||
+        game.recoil.practice)
+    )
+  ) {
+    const seed = retry ? game.seed : (seedOverride ?? linkedDaily?.seed ?? seedParam ?? '');
     const daily = !!dailyFromSeed(seed);
     const existing = daily ? dailyCheckpoint : checkpoint;
     if (existing) {
-      confirmAttempt(daily ? 'Daily' : 'Campaign',
-        (daily ? existing.seed.slice(-10) + ' · ' : '') + roomSummary(existing), () => launchRun(...args));
+      confirmAttempt(
+        daily ? 'Daily' : 'Campaign',
+        (daily ? existing.seed.slice(-10) + ' · ' : '') + roomSummary(existing),
+        () => launchRun(...args),
+      );
       return;
     }
   }
@@ -2578,6 +2626,9 @@ function launchRun(
     save || activeDaily ? requestedGun : availableStartingGun(requestedGun, weaponUnlocks());
   resetRunGoal();
   activeGoalScope = 'campaign';
+  const requestedSecurity =
+    securityOverride ?? (retry ? (game.security?.level ?? 0) : selectedSecurity);
+  const security = requestedSecurity <= securityProfile().unlocked ? requestedSecurity : 0;
   goalRunProfile = currentGoalProgress();
   activeGoalRun = beginGoalRun(
     seed,
@@ -2585,6 +2636,8 @@ function launchRun(
     read(GOAL_RUN_KEY),
     !!save,
     read(TRACKED_GOAL_KEY),
+    save ? (save.security?.level ?? 0) : security,
+    save ? (save.startingGun ?? 'pistol') : startingGun,
   );
   // Daily has its own fixed challenge; Campaign suggestions can require absent
   // hunts, licensed fittings or another mode, so keep its goal card out of Daily.
@@ -2633,9 +2686,6 @@ function launchRun(
     history.replaceState(null, '', url);
   }
   dailyResult = null;
-  const requestedSecurity =
-    securityOverride ?? (retry ? (game.security?.level ?? 0) : selectedSecurity);
-  const security = requestedSecurity <= securityProfile().unlocked ? requestedSecurity : 0;
   if (!activeDaily) selectedSecurity = save?.security?.level ?? security;
   game.start(
     seed,
@@ -3218,7 +3268,7 @@ function openToolTrial(
   if (!isStartingGun(gun)) return;
   sound.unlock();
   selectedToolTrial = gun;
-  if (parent !== 'update') toolPickerSelection = gun;
+  if (parent !== 'update' && parent !== 'result') toolPickerSelection = gun;
   toolTrialParent = parent;
   toolTrialScene = scene;
   showDialog('tool-trial');
@@ -3226,11 +3276,13 @@ function openToolTrial(
 function backFromToolTrial() {
   showDialog(toolTrialParent);
   const trigger =
-    toolTrialParent === 'update'
-      ? document.getElementById('drill-' + selectedToolTrial)
-      : ($('dialog-content').querySelector<HTMLButtonElement>(
-          `[data-try-locked-gun="${selectedToolTrial}"]`,
-        ) ?? document.getElementById('try-tool'));
+    toolTrialParent === 'result'
+      ? document.getElementById('result-drill')
+      : toolTrialParent === 'update'
+        ? document.getElementById('drill-' + selectedToolTrial)
+        : ($('dialog-content').querySelector<HTMLButtonElement>(
+            `[data-try-locked-gun="${selectedToolTrial}"]`,
+          ) ?? document.getElementById('try-tool'));
   trigger?.focus();
 }
 function startLinkedToolsTest() {
@@ -3254,8 +3306,11 @@ function openQuickShiftSetup(preview = false) {
 function startQuickShift(challenge: QuickShiftChallenge, gun: StartingGun, preview = false) {
   if (!preview && quickCheckpoint) {
     const q = quickCheckpoint.state;
-    confirmAttempt('Quick Shift', 'Room ' + (q.round + 1) + ' · ' + STARTING_GUNS[q.gun].name +
-      ' · ' + Math.ceil(q.hp) + ' HP', () => launchQuickShift(challenge, gun, false));
+    confirmAttempt(
+      'Quick Shift',
+      'Room ' + (q.round + 1) + ' · ' + STARTING_GUNS[q.gun].name + ' · ' + Math.ceil(q.hp) + ' HP',
+      () => launchQuickShift(challenge, gun, false),
+    );
     return;
   }
   launchQuickShift(challenge, gun, preview);
@@ -4023,7 +4078,7 @@ game.onDeath = (origin) => {
       player: renderer.toCanvas(game.player.position),
       ...(origin ? { origin: renderer.toCanvas(origin) } : {}),
       label: damageCauseText(game.deathCause),
-      guidance: replayGuidance(game.deathCause).tip,
+      guidance: replayGuidance(game.deathCause, game.startingGun).tip,
     });
   } catch {
     // Optional replay capture must never block the result screen or saving.
@@ -4463,7 +4518,9 @@ function showDialog(kind: string) {
     buildMenu = quickShiftPlayMenu(content, {
       campaign: startFreshCampaign,
       quickShift: () => openQuickShiftSetup(false),
-      ...(quickCheckpoint ? { resumeQuick: continueQuickShift, quickRoom: quickCheckpoint.state.round + 1 } : {}),
+      ...(quickCheckpoint
+        ? { resumeQuick: continueQuickShift, quickRoom: quickCheckpoint.state.round + 1 }
+        : {}),
       meleeDrills: () => openMeleeArmory('play-mode'),
       back: closeDialog,
     });
@@ -4782,13 +4839,20 @@ function showDialog(kind: string) {
       (kind, origin) => sound.play(kind, origin),
     );
   } else if (kind === 'tool-trial') {
+    if (isMeleeWeapon(selectedToolTrial) && !toolPickerPreview && !linkedToolsTest)
+      write('rf-visited-melee-range', true);
     toolTrialView = new optional.toolTrial.value!.ToolTrialView(
       content,
       selectedToolTrial,
       {
         bindings,
         back: backFromToolTrial,
-        backLabel: toolTrialParent === 'update' ? 'Choose another weapon' : 'Back to tools',
+        backLabel:
+          toolTrialParent === 'result'
+            ? 'Back to results'
+            : toolTrialParent === 'update'
+              ? 'Choose another weapon'
+              : 'Back to tools',
         sound: (kind, origin) => sound.play(kind, origin),
         unlockAudio: () => sound.unlock(),
         stopAudio: () => sound.resetMusic(),
@@ -4938,8 +5002,8 @@ function showDialog(kind: string) {
       '<h2 id="dialog-title">Controls.</h2><div id="controls-grid">' +
       controlsIntro(controlDevice(), bindings) +
       '</div>' +
-      '<div class="recoil-demo"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="recoil-rise" d="M24 57V17m-8 9 8-9 8 9"/><rect x="44" y="24" width="22" height="30" rx="4"/><path d="M59 43v24m0 10v7m0 8v4"/><path class="recoil-floor" d="M12 98h75"/></svg><div><strong>Shoot down. Go up.</strong><p>Jump first. Recoil pushes you opposite your shots, much harder in the air.</p></div></div>' +
-      '<p class="controls-flow">Clear the room → take the lit right door → choose one upgrade.<br>Your gun keeps its upgrades for the run.</p>' +
+      '<div class="recoil-demo"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="recoil-rise" d="M24 57V17m-8 9 8-9 8 9"/><rect x="44" y="24" width="22" height="30" rx="4"/><path d="M59 43v24m0 10v7m0 8v4"/><path class="recoil-floor" d="M12 98h75"/></svg><div><strong id="climb-tool">Recoil movement</strong><p id="climb-tip"></p></div></div>' +
+      '<p class="controls-flow">Clear the room → take the lit right door → choose one upgrade.<br>Your weapon keeps its upgrades for the run.</p>' +
       '<div id="equipped-controls" class="controls-copy"></div><div class="actions"><button id="back" class="primary">Back</button>' +
       (game.mode === 'title'
         ? '<button id="try-controls" class="quiet">Try controls</button>'
@@ -5600,7 +5664,7 @@ function showDialog(kind: string) {
       game.stage === 0 &&
       (!game.testRun || linkedFirstRunPreview) &&
       !game.practice
-        ? '<p class="first-reward-note">Compare your gun below. Choose one fitting; it stays for this run.</p>'
+        ? '<p class="first-reward-note">Compare your weapon below. Choose one fitting for this run.</p>'
         : '') +
       '<div class="choices">' +
       game.offers
@@ -6074,7 +6138,58 @@ function showDialog(kind: string) {
               : !game.testRun && ledger?.seed === game.seed
                 ? ledger.ids
                 : [];
-    content.querySelector('.actions')!.insertAdjacentHTML('beforebegin', rewardCards(rewards));
+    const controls = content.querySelector('.actions')!;
+    controls.insertAdjacentHTML('afterend', rewardCards(rewards));
+    if (win && !game.testRun) {
+      const jobs = game.uprising.run?.outcomes ?? [];
+      const highlight =
+        jobs.find((job) => job.clean) ?? jobs.find((job) => job.result === 'success') ?? jobs[0];
+      const note = document.createElement('p');
+      note.className = 'run-signature';
+      note.textContent =
+        STARTING_GUNS[game.startingGun].name +
+        (highlight
+          ? ' · ' +
+            uprisingRoute(highlight.route).name +
+            (highlight.clean
+              ? ' cleared cleanly'
+              : highlight.result === 'success'
+                ? ' complete'
+                : ' lost')
+          : '') +
+        (jobs.length > 1
+          ? ' · ' +
+            jobs.filter((job) => job.result === 'success').length +
+            ' of ' +
+            jobs.length +
+            ' jobs completed'
+          : '');
+      controls.before(note);
+    }
+    const earned = MELEE_IDS.find((id) => rewards.includes('gun:' + id));
+    if (
+      !game.testRun &&
+      !game.practice &&
+      !game.workshop.active &&
+      (earned ||
+        (runHistory.length === 1 && (!read('rf-visited-melee-range') || armoryParent === 'result')))
+    ) {
+      const drill = document.createElement('button');
+      drill.id = 'result-drill';
+      drill.className = 'quiet';
+      drill.textContent = earned ? 'Try ' + STARTING_GUNS[earned].name : 'Try melee drills';
+      drill.title = 'Practice only. Come back to this result when you finish.';
+      drill.onclick = () => (earned ? openToolTrial(earned, 'result') : openMeleeArmory('result'));
+      controls.after(drill);
+      if (earned && !activeDaily && unlockedStartingGuns(weaponUnlocks()).includes(earned)) {
+        const equip = document.createElement('button');
+        equip.className = 'quiet';
+        equip.textContent = 'New Campaign · ' + STARTING_GUNS[earned].name;
+        equip.onclick = () =>
+          start(undefined, false, undefined, undefined, undefined, undefined, undefined, earned);
+        drill.after(equip);
+      }
+    }
     drawRewardImages(content, game);
     const earnedRewards = document.getElementById('earned-rewards');
     if (earnedRewards)
@@ -6407,7 +6522,17 @@ function showDialog(kind: string) {
     content.querySelector('.actions')?.append(watch);
     addRoomRematchAction(content);
     const damage = game.damageControl.summary();
-    if (damage.hits) content.insertAdjacentHTML('beforeend', damageSummaryHtml(damage));
+    const actions = content.querySelector('.actions');
+    if (damage.hits && actions) {
+      const lesson = replayGuidance(game.deathCause, game.startingGun);
+      const cue = document.createElement('p');
+      cue.className = 'death-lesson';
+      const label = document.createElement('strong');
+      label.textContent = lesson.label;
+      cue.append(label, ' · ' + lesson.tip);
+      actions.before(cue);
+      actions.insertAdjacentHTML('afterend', damageSummaryHtml(damage));
+    }
   }
   if (kind === 'result') {
     const feedback = document.createElement('button');
@@ -6447,7 +6572,6 @@ function showDialog(kind: string) {
       'finale-service',
       'practice',
       'practice-setup',
-      'result',
       'ngplus-unlocked',
       'gauntlet-setup',
       'gauntlet-run',
@@ -6460,7 +6584,7 @@ function showDialog(kind: string) {
     content.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     modal.scrollTop = 0;
   }
-  if (kind.startsWith('quick-')) {
+  if (kind === 'result' || kind.startsWith('quick-')) {
     $('dialog-title').tabIndex = -1;
     $('dialog-title').focus({ preventScroll: true });
     modal.scrollTop = 0;
@@ -6475,7 +6599,10 @@ function showDialog(kind: string) {
   }
   if (kind === 'logbook')
     content.querySelector<HTMLElement>('[data-section][aria-pressed="true"]')?.focus();
-  if (inputDevice === 'controller') focusControllerMenu(modal);
+  if (inputDevice === 'controller') {
+    if (kind === 'result') document.getElementById('retry')?.focus({ preventScroll: true });
+    else focusControllerMenu(modal);
+  }
 }
 function volumeControl(channel: 'effects' | 'music', level: number) {
   const value = Math.round(level * 100);
@@ -6525,11 +6652,27 @@ function updateControlHints() {
   $('title-controls').innerHTML = pad
     ? 'Left stick move <i>·</i> Right stick aim <i>·</i> LB jump <i>·</i> RT fire'
     : `<kbd>${keyLabel(bindings.left[0])}</kbd><kbd>${keyLabel(bindings.right[0])}</kbd> move <i>·</i> <kbd>${keyLabel(bindings.jump[0])}</kbd> jump <i>·</i> Mouse fire`;
+  const tool =
+    game.mode === 'title' ? (checkpoint?.startingGun ?? selectedStartingGun) : game.startingGun;
+  const climb = climbHint(
+    tool,
+    game.mode !== 'title' && game.mods.includes('charge-lens'),
+    game.mode !== 'title' && game.shiftMorphs.equipped === 'seeker-rack',
+  );
+  if (document.getElementById('climb-tip')) {
+    $('climb-tool').textContent = STARTING_GUNS[tool].name;
+    $('climb-tip').textContent = climb;
+    document.querySelector('.recoil-demo')?.classList.toggle('spear-climb', tool === 'spear');
+  }
   canvas.setAttribute(
     'aria-label',
-    pad
-      ? 'Recoil Foundry. Left stick to move. Right stick to aim. Left bumper to jump. Right trigger to fire. Left trigger to place a portal. Start to pause.'
-      : `Recoil Foundry. ${bindingLabel(bindings, 'left')} to move left. ${bindingLabel(bindings, 'right')} to move right. ${bindingLabel(bindings, 'jump')} to jump. Mouse to aim. Left click or ${bindingLabel(bindings, 'fire')} to fire. Escape to pause. Shoot down in the air to climb.`,
+    controlDevice() === 'touch'
+      ? 'Recoil Foundry. Use the left arrows to move, ↑ to jump and the right side to aim and attack. ' +
+          climb
+      : pad
+        ? 'Recoil Foundry. Left stick to move. Right stick to aim. Left bumper to jump. Right trigger to fire. Left trigger to place a portal. Start to pause. ' +
+          climb
+        : `Recoil Foundry. ${bindingLabel(bindings, 'left')} to move left. ${bindingLabel(bindings, 'right')} to move right. ${bindingLabel(bindings, 'jump')} to jump. Mouse to aim. Left click or ${bindingLabel(bindings, 'fire')} to fire. Escape to pause. ${climb}`,
   );
   const copy = document.getElementById('device-controls');
   const grid = document.getElementById('controls-grid');
@@ -6601,7 +6744,7 @@ function updateControlHints() {
           ? '<p>Hold ' +
             (pad ? 'RT / R2' : 'left click or ' + bindingLabel(bindings, 'fire')) +
             ' to charge. Release to fire.</p><p>Release downward in the air to climb.</p>'
-          : '<p>Shoot down in the air to climb.</p>') +
+          : '<p>' + climb + '</p>') +
       flightHints +
       nativeToolHints;
   const status = document.getElementById('controller-status');
@@ -7076,7 +7219,7 @@ function cancelDialog() {
 }
 window.addEventListener('keydown', (e) => {
   if (replaceDialog.open) {
-    if (e.repeat && ['Enter','Space'].includes(e.code)) e.preventDefault();
+    if (e.repeat && ['Enter', 'Space'].includes(e.code)) e.preventDefault();
     return;
   }
   if (motionPracticeView) {

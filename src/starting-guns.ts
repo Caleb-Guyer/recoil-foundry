@@ -95,6 +95,21 @@ export const ALL_TOOLS: readonly StartingGun[] = [...STARTING_GUN_IDS, ...MELEE_
 export function isExperimentalGun(value: unknown): value is ExperimentalGun {
   return typeof value === 'string' && (EXPERIMENTAL_GUN_IDS as readonly string[]).includes(value);
 }
+/** Availability for new runs. Historical checkpoint validation stays independent. */
+export function toolAvailability(id: StartingGun) {
+  return ARMORY_TOOLS.includes(id)
+    ? 'Available for Campaign and Workshop. Also in Quick Shift.'
+    : 'Available in the Workshop and Quick Shift.';
+}
+export function climbHint(id: StartingGun, charged = false, seeker = false) {
+  if (id === 'spear') return 'Hold to charge. Aim up and release to climb.';
+  if (isMeleeWeapon(id)) return 'Jump and swing downward to climb.';
+  if (id === 'debt-collector') return 'Bank recoil, then aim down and release to climb.';
+  if (id === 'bellows' && !seeker) return 'Inhale, then aim down and release to climb.';
+  if (seeker) return 'Lock on, then aim down and release your salvo to climb.';
+  if (charged) return 'Charge, aim down and release in the air to climb.';
+  return 'Jump, aim down, and fire to climb.';
+}
 export function isStartingGun(value: unknown): value is StartingGun {
   return typeof value === 'string' && Object.hasOwn(STARTING_GUNS, value);
 }

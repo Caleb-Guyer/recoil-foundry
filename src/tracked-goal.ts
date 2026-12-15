@@ -3,7 +3,7 @@ import type { LogbookEntry } from './logbook-progress.ts';
 import { LONGEVITY_IDS, unlockGoals, type LongevityId } from './longevity.ts';
 import { MODS } from './rules.ts';
 import { goalById, goalMeasure, nextGoal, type GoalProgress } from './next-goal.ts';
-import { EXPERIMENTAL_GUN_IDS } from './starting-guns.ts';
+import { EXPERIMENTAL_GUN_IDS, MELEE_IDS } from './starting-guns.ts';
 
 export const TRACKED_GOAL_KEY = 'rf-tracked-goal-v1';
 export interface TrackedGoal {
@@ -12,7 +12,7 @@ export interface TrackedGoal {
 }
 const ids = new Set([
   ...['twinbore', 'carbine', 'repeater', 'nailgun'].map((id) => 'weapon:' + id),
-  ...EXPERIMENTAL_GUN_IDS.map((id) => 'weapon:' + id),
+  ...[...EXPERIMENTAL_GUN_IDS, ...MELEE_IDS].map((id) => 'weapon:' + id),
   ...LONGEVITY_IDS.map((id) => 'license:' + id),
   ...MODS.map((m) => 'discover:' + m.id),
   ...COMMENDATIONS.map((c) => 'commendation:' + c.id),

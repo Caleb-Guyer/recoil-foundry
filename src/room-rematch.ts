@@ -75,7 +75,7 @@ export function roomRematchSnapshot(
     cosmetics: { ...g.cosmetics },
     guidance: finalePractice
       ? finalePracticeGuidance(finalePractice.deathPhase, finalePractice.cause)
-      : replayGuidance(g.deathCause),
+      : replayGuidance(g.deathCause, g.startingGun),
   };
 }
 export class RoomRematch {

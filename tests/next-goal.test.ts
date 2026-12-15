@@ -66,8 +66,12 @@ test('unique weapon challenges follow the original tool priorities and keep exac
     assert.equal(goalById(p, goal.id)?.id, goal.id);
     assert.equal(goalMeasure(goal.id, p).complete, true);
   }
+  for (const weapon of ['katana', 'hammer', 'spear'] as const) {
+    assert.equal(nextGoal(p).id, 'weapon:' + weapon);
+    p.weapons.licenses.push(weapon);
+  }
   assert.equal(nextGoal(p).id, 'complete');
-  assert.match(nextGoal(p).requirement, /All nine weapons/);
+  assert.match(nextGoal(p).requirement, /All twelve weapons/);
 });
 
 test('a full flight best stays incomplete until its safe landing, while grandfathered licenses are complete', () => {

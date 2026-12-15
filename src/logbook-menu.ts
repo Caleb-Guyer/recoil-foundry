@@ -5,6 +5,7 @@ import { commendationRewards, REWARD_CATALOG } from './run-rewards.ts';
 import { LOGBOOK_SECTIONS } from './logbook.ts';
 import type { LogbookEntry, LogbookSection } from './logbook.ts';
 import type { Mod } from './rules.ts';
+import { toolAvailability } from './starting-guns.ts';
 import { archiveMark } from './archive-art.ts';
 import { archiveToken } from './archive.ts';
 import { catalogMatches, CATALOG_FAMILIES, type CatalogFilter } from './logbook-catalog.ts';
@@ -80,7 +81,9 @@ const weaponChallengeMark = (entry: LogbookEntry) => {
       escapeLogbook(challenge.name) +
       ' · Tool unlocked</strong><p>' +
       escapeLogbook(challenge.requirement) +
-      '</p><p>Available for Campaign and Workshop. Previously earned licenses stay unlocked.</p></div>'
+      '</p><p>' +
+      (entry.weapon ? toolAvailability(entry.weapon) + ' ' : '') +
+      'Previously earned licenses stay unlocked.</p></div>'
     );
   return (
     '<div class="logbook-goal logbook-weapon-challenge"><strong>' +
@@ -244,7 +247,7 @@ export function logbookArticle(
     (entry.earned === false || entry.state === 'locked'
       ? '<p class="logbook-locked">Report not yet filed.<br><span>' +
         (entry.weapon
-          ? 'Earn this tool to choose it for Campaign and Workshop.'
+          ? 'After unlocking, try it in Workshop. ' + toolAvailability(entry.weapon)
           : entry.id.startsWith('uprising:')
             ? 'Campaign jobs count. Extra routes enter your next Campaign.'
             : REMIX_GAUNTLET_MASTERIES.some((m) => entry.id === 'commendation:' + m.id)

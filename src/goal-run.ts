@@ -1,7 +1,13 @@
 import { COMMENDATIONS } from './commendations.ts';
-import { goalById, goalMeasure, type GoalProgress, type NextGoal } from './next-goal.ts';
+import {
+  goalById,
+  nextCampaignGoal,
+  goalMeasure,
+  type GoalProgress,
+  type NextGoal,
+} from './next-goal.ts';
 export { goalMeasure } from './next-goal.ts';
-import { selectedGoal } from './tracked-goal.ts';
+import { selectedGoal, trackedGoal } from './tracked-goal.ts';
 import { LONGEVITY_IDS } from './longevity.ts';
 import { MODS, MOD_REQUIRES, FUSION_REQUIRES, type Vec } from './rules.ts';
 import { BRANCH_PARENTS } from './upgrade-branches.ts';
@@ -11,7 +17,7 @@ import { SUPPORT_MASTERIES } from './support-mastery.ts';
 import type { CombatResults } from './combat-report.ts';
 import type { SecurityLevel } from './security.ts';
 import type { GauntletMode } from './gauntlet-rules.ts';
-import { EXPERIMENTAL_GUN_IDS } from './starting-guns.ts';
+import { EXPERIMENTAL_GUN_IDS, MELEE_IDS, type StartingGun } from './starting-guns.ts';
 import { WEAPON_CHALLENGES } from './weapon-unlocks.ts';
 const GAUNTLET_GOALS = [
   'weapon:repeater',
@@ -39,7 +45,7 @@ const ids = new Set([
   'weapon:carbine',
   'weapon:repeater',
   'weapon:nailgun',
-  ...EXPERIMENTAL_GUN_IDS.map((id) => 'weapon:' + id),
+  ...[...EXPERIMENTAL_GUN_IDS, ...MELEE_IDS].map((id) => 'weapon:' + id),
   'security:1',
   'security:2',
   'security:3',
@@ -84,10 +90,15 @@ export function beginGoalRun(
   previous?: unknown,
   continuing = false,
   tracked?: unknown,
+  security?: SecurityLevel,
+  weapon?: StartingGun,
 ): GoalRun | null {
   const stored = loadGoalRun(previous);
   if (continuing && stored?.seed === seed && goalById(p, stored.id)) return stored;
-  const goal = selectedGoal(p, tracked);
+  const goal =
+    security === undefined
+      ? selectedGoal(p, tracked)
+      : (trackedGoal(p, tracked) ?? nextCampaignGoal(p, security, weapon));
   if (goal.kind === 'complete') return null;
   return {
     version: 1,
@@ -119,6 +130,8 @@ export function goalRunSummary(run: GoalRun, p: GoalProgress, attempt: GoalAttem
       (measure.target > 1
         ? ` · ${ended && measure.current > run.before ? run.before + ' → ' : ''}${measure.current} / ${measure.target} ${measure.unit}`
         : '');
+  else if (run.id === 'commendation:redline' && attempt.security !== 3)
+    status = 'Choose Security III for your next Campaign';
   else if (measure.target > 1) {
     status = `${measure.current} / ${measure.target} ${measure.unit}`;
     if (ended && measure.current > run.before) status = `${run.before} → ${status}`;

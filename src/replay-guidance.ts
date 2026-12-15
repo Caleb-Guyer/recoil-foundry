@@ -1,8 +1,9 @@
+import { climbHint, type StartingGun } from './starting-guns.ts';
 import { damageCauseText, loadDamageCause, type DamageCause } from './damage-cause.ts';
 
 // Advice follows the recorded damage category. It never invents an attacker,
 // attack variant, missed input, or exact dodge that the recording cannot prove.
-export function replayGuidance(value: DamageCause | null) {
+export function replayGuidance(value: DamageCause | null, weapon?: StartingGun) {
   const cause = loadDamageCause(value);
   let tip: string;
   if (cause.enemy === 'mortar' && cause.type === 'blast')
@@ -47,5 +48,9 @@ export function replayGuidance(value: DamageCause | null) {
   else
     tip =
       'Review the final moments for the incoming attack or hazard. Try a different route through the room.';
+  if (weapon && (cause.type === 'fall' || cause.type === 'contact'))
+    tip =
+      (cause.type === 'fall' ? 'Keep a landing in reach. ' : 'Leave space around the machine. ') +
+      climbHint(weapon);
   return { label: damageCauseText(cause), tip };
 }

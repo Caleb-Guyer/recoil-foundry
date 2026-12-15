@@ -2,7 +2,7 @@ import { COMMENDATIONS, type CommendationId } from './commendations.ts';
 import { GUN_FINISHES, OUTFITS } from './cosmetics.ts';
 import { LONGEVITY_MODS } from './longevity.ts';
 import { UPRISING_CONTRACTS } from './uprising-model.ts';
-import { STARTING_GUNS, ALL_TOOLS, isMeleeWeapon, isExperimentalGun } from './starting-guns.ts';
+import { STARTING_GUNS, ALL_TOOLS, isMeleeWeapon, toolAvailability } from './starting-guns.ts';
 
 export const RUN_REWARDS_KEY = 'rf-run-rewards-v1';
 export const REWARD_CATALOG = [
@@ -10,9 +10,7 @@ export const REWARD_CATALOG = [
     id: 'gun:' + gun,
     name: STARTING_GUNS[gun].name,
     label: isMeleeWeapon(gun) ? 'Melee weapon unlocked' : 'Starting gun unlocked',
-    detail: isExperimentalGun(gun)
-      ? 'Available in the Workshop and Quick Shift.'
-      : 'Available for Campaign and Workshop.',
+    detail: toolAvailability(gun),
     image: 'gun:' + gun,
   })),
   ...(['gun', 'outfit'] as const).flatMap((slot) =>

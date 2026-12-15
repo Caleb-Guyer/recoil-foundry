@@ -1,5 +1,5 @@
 import { COURIER_ARCHIVE_ID } from './courier-record-id.ts';
-import { STARTING_GUNS } from './starting-guns.ts';
+import { STARTING_GUNS, isMeleeWeapon, toolAvailability } from './starting-guns.ts';
 import { RECOIL_TRIALS, loadRecoilProfile, type RecoilTrialKind } from './recoil-trial-rules.ts';
 import { practiceTime } from './practice-records.ts';
 import {
@@ -196,9 +196,9 @@ export function logbookCatalog(
             section: 'equipment' as const,
             weapon: gun,
             family: 'general',
-            label: unlockedStartingGuns(weapons).includes(gun)
-              ? 'Starting gun · Unlocked'
-              : 'Starting gun · Locked',
+            label:
+              (isMeleeWeapon(gun) ? 'Melee weapon' : 'Starting gun') +
+              (unlockedStartingGuns(weapons).includes(gun) ? ' · Unlocked' : ' · Locked'),
             description: STARTING_GUNS[gun].description,
             weaponChallenge: weaponChallengeStatus(gun, weapons) ?? undefined,
             unlock: unlockedStartingGuns(weapons).includes(gun)
@@ -210,7 +210,7 @@ export function logbookCatalog(
             lore: [
               'Toolroom register',
               'M. Vale · maintenance',
-              'Available in Campaign and Workshop. Every collected fitting uses the same mount.',
+              toolAvailability(gun) + ' Try unlocked equipment in Workshop.',
             ] as Lore,
           }))
       : []),
