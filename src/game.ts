@@ -2049,7 +2049,7 @@ export class Game {
       };
     if (input.jump && this.finaleService.interact()) return;
     if (input.jump && this.reforge.interact()) return;
-    if (input.jump && this.shiftRun.interact()) return;
+    if (input.jump && this.shiftRun.interact(input.left !== input.right)) return;
     if (input.jump && this.shiftRoutes.interact()) return;
     if (this.escape?.phase === 'extracting') {
       this.updateExtraction(dt);

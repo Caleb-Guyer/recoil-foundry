@@ -144,5 +144,5 @@ const result = {
   practice: !!g.practice,
 };
 writeFileSync(file, JSON.stringify(result, null, 2));
-console.log(seed, profile, tool, g.mode, g.stage + 1, g.level.id, g.hp, g.time);
+console.log(seed, profile, tool, g.mode, g.stage + 1, g.level.id, g.hp, result.seconds);
 if (g.mode !== 'won') process.exitCode = 1;

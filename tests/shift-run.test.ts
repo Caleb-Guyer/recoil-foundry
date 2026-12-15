@@ -34,6 +34,41 @@ function native(stage = 6) {
   }
   throw new Error('No ordinary native service junction in bounded seeds');
 }
+test('running jumps pass the Office and closing it permits a jump away until re-entry', () => {
+  for (const stage of [6, 10, 14, 18]) {
+    const g = native(stage);
+    const atDoor = () => {
+      Matter.Body.setPosition(g.player, { x: 220, y: 722 });
+      Matter.Body.setVelocity(g.player, { x: 0, y: 0 });
+      g.grounded = true;
+    };
+    atDoor();
+    assert(g.shiftRun.officeReady);
+    assert.equal(g.shiftRun.interact(true), false);
+    assert(g.shiftRun.interact(false));
+    assert.equal(g.mode, 'shift-office');
+    let saves = 0;
+    g.onCheckpoint = () => saves++;
+    g.shiftRun.closeOffice();
+    g.shiftRun.closeOffice();
+    assert.equal(saves, 1);
+    assert.equal(g.shiftRun.officeReady, false);
+    assert.equal(g.shiftRun.interact(), false);
+    Matter.Body.setPosition(g.player, { x: 351, y: 722 });
+    g.shiftRun.tick(1 / 60, {
+      left: false,
+      right: true,
+      jump: false,
+      jumpHeld: false,
+      fire: false,
+      aim: { x: 540, y: 660 },
+    });
+    atDoor();
+    assert(g.shiftRun.interact());
+    clean(g);
+  }
+});
+
 function saved(g: Game): Checkpoint {
   const cp = loadCheckpoint(JSON.parse(JSON.stringify(g.checkpointSnapshot())));
   assert(cp, 'native ShiftRun save must load');

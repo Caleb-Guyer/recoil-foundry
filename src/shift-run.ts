@@ -237,6 +237,16 @@ export class ShiftRun {
   readonly game: Game;
   state: ShiftRunSave | null = null;
   entryKills = 0;
+  private leftOffice = false;
+  get officeReady() {
+    const g = this.game;
+    return (
+      this.junction &&
+      !this.leftOffice &&
+      g.grounded &&
+      distance(g.player.position, { x: 220, y: 721 }) < 90
+    );
+  }
   entryTime = 0;
   shutter: { body: Matter.Body; open: boolean; at: Vec } | null = null;
   lamp: {
@@ -340,6 +350,7 @@ export class ShiftRun {
     this.repairNode = null;
   }
   resetRoom() {
+    this.leftOffice = false;
     this.clearDevices();
     const g = this.game;
     this.entryKills = g.kills;
@@ -480,14 +491,15 @@ export class ShiftRun {
     return true;
   }
   closeOffice() {
-    if (this.game.mode === 'shift-office') this.game.setMode('playing');
+    if (this.game.mode !== 'shift-office') return;
+    this.leftOffice = true;
+    this.game.setMode('playing');
     this.game.save();
   }
-  interact() {
+  interact(moving = false) {
     const g = this.game;
     if (!this.enabled || g.hitStop > 0 || !this.state || g.mode !== 'playing') return false;
-    if (this.junction && distance(g.player.position, { x: 220, y: 721 }) < 90 && g.grounded)
-      return this.openOffice();
+    if (this.officeReady && !moving) return this.openOffice();
     if (this.useRepair()) return true;
     const s = this.shutter;
     if (s && distance(g.player.position, s.at) < 65) {
@@ -684,6 +696,8 @@ export class ShiftRun {
   tick(dt: number, input: Input) {
     const g = this.game,
       l = this.lamp;
+    if (this.leftOffice && distance(g.player.position, { x: 220, y: 721 }) >= 90)
+      this.leftOffice = false;
     if (
       !this.enabled ||
       !l ||

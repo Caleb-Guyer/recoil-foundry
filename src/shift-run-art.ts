@@ -41,12 +41,12 @@ export function drawShiftRun(c: CanvasRenderingContext2D, g: Game, reduced = fal
     c.font = '10px sans-serif';
     c.textAlign = 'center';
     c.fillText('SERVICE', x, floor - 97);
-    if (distance(g.player.position, { x, y: 721 }) < 90 && g.grounded && g.mode === 'playing') {
+    if (run.officeReady && g.mode === 'playing') {
       c.strokeStyle = '#d6c796';
       c.lineWidth = 1;
       c.strokeRect(x - 35, floor - 92, 70, 92);
       c.fillStyle = '#d6c796';
-      c.fillText('Jump to use', x, floor - 111);
+      c.fillText('Stop + jump to use', x, floor - 111);
     }
   }
   if (run.repairNode && !junction) {
