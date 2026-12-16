@@ -6,6 +6,8 @@
 
 Jump, fire down and ride recoil through twenty rooms in five factory zones. Pick jobs that change your route, build a weapon and face the Reclaimer. A fresh Campaign starts with the Service pistol. Try three melee weapons from the title before earning them, or draft a build immediately in a five-room Quick Shift.
 
+**What should Recoil Foundry 2 feel like?** [Take the sequel survey](https://forms.gle/Txz7y3N1simVts9Y7) (2–3 minutes). You can share ideas even if you’ve never played the original.
+
 **Local candidate 6.0.0-rc.5** · [Release notes](docs/releases/6.0.0-rc.5.md) · [Support and save migration](docs/browser-support.md) · [Release checks](docs/browser-release-checklist.md)
 
 The links above open public builds. Check Settings → About & credits for the version you are running. Each site keeps separate progress. Use Settings → Progress to export a backup before switching.
